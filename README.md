@@ -61,7 +61,7 @@
 ## 📥 التحميل والتثبيت
 
 - 🌐 **صفحة التحميل الرسمية:** [https://k9rde.github.io/Kurdex/](https://k9rde.github.io/Kurdex/)
-- 📲 **رابط APK المباشر (v1.4.9):** [salati-app.apk](https://k9rde.github.io/Kurdex/salati-app.apk)
+- 📲 **رابط APK المباشر (v1.4.10):** [salati-app.apk](https://k9rde.github.io/Kurdex/salati-app.apk)
 - 📦 **الإصدارات (APK &amp; Signed AAB):** [GitHub Releases](https://github.com/k9rde/Kurdex/releases)
 
 ---
