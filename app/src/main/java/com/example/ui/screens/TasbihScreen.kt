@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -40,8 +42,10 @@ import androidx.compose.ui.window.Dialog
 import com.example.model.TasbihItem
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 import com.example.viewmodel.AppUiState
 import com.example.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
@@ -187,15 +191,20 @@ fun TasbihScreen(
         return
     }
 
-    // Standard Modern Layout
+    // Standard Liquid Glass Layout
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = Color.Transparent
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -203,15 +212,16 @@ fun TasbihScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Active Dhikr Header Card
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(glassBrush)
+                    .border(1.dp, glassBorder, RoundedCornerShape(22.dp))
                     .clickable { showDhikrListSheet = true }
                     .testTag("active_dhikr_card"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
-                )
+                shape = RoundedCornerShape(22.dp),
+                color = Color.Transparent
             ) {
                 Row(
                     modifier = Modifier
@@ -365,30 +375,24 @@ fun TasbihScreen(
                     },
                     modifier = Modifier
                         .size(210.dp)
-                        .scale(buttonScale.value)
+                        .graphicsLayer {
+                            scaleX = buttonScale.value
+                            scaleY = buttonScale.value
+                        }
                         .testTag("tasbih_tap_button"),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp,
-                    shadowElevation = 8.dp,
+                    color = Color.Transparent,
                     border = BorderStroke(
-                        width = 3.dp,
+                        width = 2.5.dp,
                         brush = Brush.radialGradient(
-                            colors = listOf(GoldAccent, MaterialTheme.colorScheme.primary)
+                            colors = listOf(GoldAccent, EmeraldLight)
                         )
                     )
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                        MaterialTheme.colorScheme.surface
-                                    )
-                                )
-                            ),
+                            .background(glassBrush),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -428,15 +432,15 @@ fun TasbihScreen(
             val challengeProgress = (uiState.sharedChallengeMyCount.toFloat() / challengeTarget.toFloat()).coerceIn(0f, 1f)
             val isChallengeComplete = uiState.sharedChallengeMyCount >= challengeTarget
 
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(glassBrush)
+                    .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                     .testTag("shared_dhikr_challenge_card"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF072117)
-                ),
-                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.55f))
+                shape = RoundedCornerShape(22.dp),
+                color = Color.Transparent
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -562,7 +566,7 @@ fun TasbihScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 110.dp),
+                    .padding(bottom = 124.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {

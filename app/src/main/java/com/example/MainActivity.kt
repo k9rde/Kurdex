@@ -87,10 +87,31 @@ class MainActivity : ComponentActivity() {
                 splashScreenView.remove()
             }
         }
+        enableHighRefreshRate()
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
                 MainApp(viewModel = viewModel)
+            }
+        }
+    }
+
+    private fun enableHighRefreshRate() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            runCatching {
+                val activeDisplay = display ?: return
+                val currentMode = activeDisplay.mode
+                val bestMode = activeDisplay.supportedModes
+                    .filter {
+                        it.physicalWidth == currentMode.physicalWidth &&
+                            it.physicalHeight == currentMode.physicalHeight
+                    }
+                    .maxByOrNull { it.refreshRate }
+                if (bestMode != null && bestMode.modeId != currentMode.modeId) {
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = bestMode.modeId
+                    }
+                }
             }
         }
     }
@@ -344,6 +365,7 @@ fun MainApp(viewModel: AppViewModel) {
                 onDismiss = { viewModel.dismissUpdateDialog(rememberDismissal = true) },
                 onOpenTelegram = { viewModel.openUpdateInTelegram(ctx) },
                 onStartDirectDownload = { viewModel.startDirectApkDownload(ctx) },
+                onCancelDownload = { viewModel.cancelDirectApkDownload() },
                 onInstallDownloadedApk = { viewModel.installDownloadedApk(ctx) }
             )
         }

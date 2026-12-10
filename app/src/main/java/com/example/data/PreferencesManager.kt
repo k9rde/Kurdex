@@ -53,6 +53,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_CHALLENGE_MY_COUNT = "shared_challenge_my_count"
         private const val KEY_ADHKAR_PROGRESS_PREFIX = "adhkar_prog_"
         private const val KEY_CUSTOM_UPDATE_URL = "custom_update_url"
+        private const val KEY_AUTO_UPDATE_CHECK = "auto_update_check_enabled"
         private const val KEY_POST_PRAYER_FOLLOWUP_ENABLED = "post_prayer_followup_enabled"
         private const val KEY_LAST_SYNCED_LAT = "work_last_synced_lat"
         private const val KEY_LAST_SYNCED_LNG = "work_last_synced_lng"
@@ -62,6 +63,10 @@ class PreferencesManager(context: Context) {
     var customUpdateUrl: String
         get() = prefs.getString(KEY_CUSTOM_UPDATE_URL, "") ?: ""
         set(value) = prefs.edit().putString(KEY_CUSTOM_UPDATE_URL, value.trim()).apply()
+
+    var isAutoUpdateCheckEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATE_CHECK, value).apply()
 
     var isPrePrayerReminderEnabled: Boolean
         get() = prefs.getBoolean(KEY_PRE_PRAYER_REMINDER_ENABLED, true)

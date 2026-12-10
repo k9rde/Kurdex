@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,8 +35,10 @@ import com.example.model.QuranWirdData
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 import com.example.util.ShareCardGenerator
 import java.util.Calendar
 
@@ -68,6 +71,10 @@ fun QuranWirdDialog(
 
     BackHandler(onBack = onDismiss)
 
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -77,9 +84,12 @@ fun QuranWirdDialog(
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f)
                 .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xDD061711), Color(0xEE030D09))))
+                .background(glassBrush)
+                .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("quran_wird_dialog"),
-            color = Color(0xFF061711),
-            tonalElevation = 8.dp
+            color = Color.Transparent,
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier

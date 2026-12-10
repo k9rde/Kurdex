@@ -1,5 +1,7 @@
 package com.example.model
 
+import com.example.BuildConfig
+
 /**
  * Model representing remote and local application update information.
  */
@@ -7,10 +9,12 @@ data class AppUpdateInfo(
     val isUpdateAvailable: Boolean = false,
     val isCheckFailed: Boolean = false,
     val isDevServerAuthLocked: Boolean = false,
-    val currentVersionCode: Int = 13,
-    val currentVersionName: String = "1.4.9",
-    val latestVersionCode: Int = 13,
-    val latestVersionName: String = "1.4.9",
+    val currentVersionCode: Int = BuildConfig.VERSION_CODE,
+    val currentVersionName: String = BuildConfig.VERSION_NAME,
+    val latestVersionCode: Int = BuildConfig.VERSION_CODE,
+    val latestVersionName: String = BuildConfig.VERSION_NAME,
+    val releaseDate: String = "",
+    val packageSizeMb: String = "",
     val releaseNotesAr: String = "",
     val telegramChannelUrl: String = "https://t.me/AS3SA",
     val directApkDownloadUrl: String = "https://k9rde.github.io/Kurdex/salati-app.apk",

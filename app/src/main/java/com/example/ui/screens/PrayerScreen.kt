@@ -83,8 +83,9 @@ fun PrayerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Location and Date Header Glass Bar
@@ -1060,12 +1061,11 @@ private fun QuickFeaturePill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val waterOpacity = LocalWaterOpacity.current
     LiquidGlassCard(
         cornerRadius = 18.dp,
         onClick = onClick,
-        containerBrush = if (highlight) Brush.verticalGradient(
-            colors = listOf(Color(0x88135D48), Color(0x660B3B2D))
-        ) else null,
+        containerBrush = if (highlight) Glassmorphism.dynamicAccentGlassGradient(waterOpacity) else null,
         modifier = modifier.defaultMinSize(minHeight = 64.dp)
     ) {
         Column(

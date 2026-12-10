@@ -13,8 +13,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Glassmorphism
@@ -22,7 +22,7 @@ import com.example.ui.theme.LocalWaterOpacity
 import com.example.ui.theme.liquidGlass
 
 /**
- * High-refresh rate 120Hz/90Hz/60Hz physics-based spring interactive liquid glass card.
+ * High-refresh rate 120Hz/90Hz/60Hz GPU-accelerated spring interactive liquid glass card.
  * Automatically adapts to the user's chosen water frosted blur / opacity (0% to 100%) from Settings.
  */
 @Composable
@@ -35,8 +35,12 @@ fun LiquidGlassCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val currentBlur = LocalWaterOpacity.current
-    val actualContainerBrush = containerBrush ?: Glassmorphism.dynamicGlassCardGradient(currentBlur)
-    val actualBorderBrush = borderBrush ?: Glassmorphism.dynamicGlassBorder(currentBlur)
+    val actualContainerBrush = containerBrush ?: remember(currentBlur) {
+        Glassmorphism.dynamicGlassCardGradient(currentBlur)
+    }
+    val actualBorderBrush = borderBrush ?: remember(currentBlur) {
+        Glassmorphism.dynamicGlassBorder(currentBlur)
+    }
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -72,7 +76,10 @@ fun LiquidGlassCard(
 
     Box(
         modifier = modifier
-            .scale(scale.value)
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
             .liquidGlass(
                 cornerRadius = cornerRadius,
                 containerBrush = actualContainerBrush,

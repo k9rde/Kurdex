@@ -43,8 +43,10 @@ import com.example.model.InteractiveAdhkarItem
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 import com.example.util.ShareCardGenerator
 import com.example.viewmodel.AppUiState
 import com.example.viewmodel.AppViewModel
@@ -105,14 +107,19 @@ fun DuaScreen(
         listOf("الكل", "دعاء اليوم", "المفضلة") + DuaData.categories.filter { it != "الكل" && it != "دعاء اليوم" }
     }
 
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = Color.Transparent
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(14.dp))
@@ -209,7 +216,8 @@ fun DuaScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .background(glassBrush)
+                    .border(1.dp, glassBorder, RoundedCornerShape(16.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -366,7 +374,7 @@ fun DuaScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(bottom = 124.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Show Hero Featured Daily Dua Card at the top when viewing All or Daily
@@ -686,15 +694,19 @@ fun DuaCard(
     onShare: () -> Unit,
     onShareStory: () -> Unit
 ) {
-    Card(
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(glassBrush)
+            .border(1.dp, glassBorder, RoundedCornerShape(22.dp))
             .testTag("dua_card_${dua.id}"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(22.dp),
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier
@@ -943,27 +955,33 @@ fun InteractiveAdhkarDeckView(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentPadding = PaddingValues(bottom = 104.dp),
+            contentPadding = PaddingValues(bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(itemsInPeriod, key = { it.id }) { item ->
                 val currentCount = (progressMap[item.id] ?: 0).coerceAtMost(item.targetCount)
                 val isCompleted = currentCount >= item.targetCount
                 val prog = if (item.targetCount > 0) currentCount.toFloat() / item.targetCount.toFloat() else 1f
+                val waterOpacity = LocalWaterOpacity.current
+                val cardBrush = remember(waterOpacity, isCompleted) {
+                    if (isCompleted) Glassmorphism.dynamicAccentGlassGradient(waterOpacity)
+                    else Glassmorphism.dynamicGlassCardGradient(waterOpacity)
+                }
+                val cardBorder = remember(waterOpacity, isCompleted) {
+                    if (isCompleted) Brush.linearGradient(listOf(EmeraldLight, GoldAccent.copy(alpha = 0.6f)))
+                    else Glassmorphism.dynamicGlassBorder(waterOpacity)
+                }
 
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(cardBrush)
+                        .border(if (isCompleted) 1.5.dp else 1.dp, cardBorder, RoundedCornerShape(22.dp))
                         .clickable { onIncrementItem(item.id, item.targetCount) }
                         .testTag("adhkar_card_${item.id}"),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isCompleted) Color(0xFF0A2E20) else MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(
-                        width = if (isCompleted) 1.5.dp else 1.dp,
-                        color = if (isCompleted) EmeraldLight else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Transparent
                 ) {
                     Column(
                         modifier = Modifier

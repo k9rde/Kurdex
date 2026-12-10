@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,22 +12,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.ui.window.Dialog
 import com.example.model.City
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
+import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 import com.example.util.CityData
 
 @Composable
@@ -39,15 +48,22 @@ fun CityPickerDialog(
     onDismiss: () -> Unit,
     onGpsLocate: (() -> Unit)? = null
 ) {
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.90f)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xDD081D16), Color(0xEE04100C))))
+                .background(glassBrush)
+                .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("city_picker_dialog"),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            color = Color.Transparent,
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
@@ -64,7 +80,7 @@ fun CityPickerDialog(
                         Icon(
                             imageVector = Icons.Default.Public,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = GoldLight,
                             modifier = Modifier.size(26.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -73,12 +89,12 @@ fun CityPickerDialog(
                                 text = "تحديد الدولة والمدينة",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color.White
                             )
                             Text(
                                 text = "جميع دول العالم متاحة أوفلاين وأونلاين",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color(0xB3FFFFFF)
                             )
                         }
                     }
@@ -89,7 +105,7 @@ fun CityPickerDialog(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "إغلاق",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = Color(0xCCFFFFFF)
                         )
                     }
                 }
@@ -166,8 +182,10 @@ fun CityPickerDialog(
                             onClick = { onRegionSelected(region) },
                             label = { Text(region, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White
+                                selectedContainerColor = EmeraldPrimary,
+                                selectedLabelColor = Color.White,
+                                containerColor = Color(0x22FFFFFF),
+                                labelColor = Color(0xDDFFFFFF)
                             ),
                             modifier = Modifier.testTag("region_chip_$region")
                         )
@@ -179,7 +197,7 @@ fun CityPickerDialog(
                 Text(
                     text = "${cities.size} مدينة / دولة متاحة",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xB3FFFFFF)
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -193,18 +211,21 @@ fun CityPickerDialog(
                 ) {
                     items(cities, key = { it.id }) { city ->
                         val isSelected = city.id == selectedCity.id
-                        Card(
+                        Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onCitySelected(city) }
                                 .testTag("city_item_${city.id}"),
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                }
+                            color = if (isSelected) {
+                                EmeraldPrimary.copy(alpha = 0.45f)
+                            } else {
+                                Color(0x1EFFFFFF)
+                            },
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) GoldAccent else Color(0x22FFFFFF)
                             )
                         ) {
                             Row(
@@ -215,31 +236,29 @@ fun CityPickerDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = if (city.nameAr.isNotEmpty()) city.nameAr else city.name,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
+                                    Text(
+                                        text = if (city.nameAr.isNotEmpty()) city.nameAr else city.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "${if (city.countryAr.isNotEmpty()) city.countryAr else city.country} • ${city.region}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = if (isSelected) GoldLight else Color(0xB3FFFFFF)
                                     )
                                 }
 
                                 if (isSelected) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = GoldAccent
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = "تم الاختيار",
-                                            tint = Color.White,
+                                            tint = Color.Black,
                                             modifier = Modifier
                                                 .padding(4.dp)
                                                 .size(16.dp)

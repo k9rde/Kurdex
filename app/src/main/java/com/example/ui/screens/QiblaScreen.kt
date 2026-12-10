@@ -20,6 +20,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +40,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -56,10 +57,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 import com.example.viewmodel.AppUiState
 import com.example.viewmodel.AppViewModel
 import java.util.Locale
@@ -388,6 +392,11 @@ fun QiblaScreen(
         label = "dial_color"
     )
 
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+    val accentGlassBrush = remember(waterOpacity) { Glassmorphism.dynamicAccentGlassGradient(waterOpacity) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent
@@ -416,11 +425,15 @@ fun QiblaScreen(
 
             // High-precision GPS Location Pill & Instant Refresh Trigger
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (uiState.isExactGpsLocation) Color(0x2E10B981) else Color(0x2ED4AF37),
+                shape = RoundedCornerShape(16.dp),
+                color = if (uiState.isExactGpsLocation) {
+                    Color(0xFF10B981).copy(alpha = (0.10f + 0.24f * waterOpacity))
+                } else {
+                    Color(0xFFD4AF37).copy(alpha = (0.10f + 0.22f * waterOpacity))
+                },
                 border = BorderStroke(
                     1.dp,
-                    if (uiState.isExactGpsLocation) Color(0x7068D391) else Color(0x70F3D267)
+                    if (uiState.isExactGpsLocation) Color(0x8868D391) else Color(0x88F3D267)
                 ),
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -499,19 +512,24 @@ fun QiblaScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Alignment Status Banner with Physical Non-Mirrored Turn Icons
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = when {
-                    !hasCompassSensor -> Color(0x44EF4444)
-                    isAligned -> EmeraldPrimary
-                    else -> Color(0x550C251D)
-                },
-                border = BorderStroke(
-                    1.dp,
-                    if (isAligned) EmeraldLight else Color(0x44FFFFFF)
-                ),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        when {
+                            !hasCompassSensor -> Brush.verticalGradient(
+                                listOf(Color(0x55EF4444), Color(0x44B91C1C))
+                            )
+                            isAligned -> accentGlassBrush
+                            else -> glassBrush
+                        }
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = if (isAligned) Brush.linearGradient(listOf(EmeraldLight, GoldLight)) else glassBorder,
+                        shape = RoundedCornerShape(18.dp)
+                    )
                     .testTag("qibla_alignment_banner")
             ) {
                 Row(
@@ -551,8 +569,12 @@ fun QiblaScreen(
             if (hasMagneticInterference || isLowAccuracy) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (hasMagneticInterference) Color(0x44EF4444) else Color(0x33D4AF37),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (hasMagneticInterference) {
+                        Color(0xFFEF4444).copy(alpha = 0.14f + 0.25f * waterOpacity)
+                    } else {
+                        Color(0xFFD4AF37).copy(alpha = 0.12f + 0.22f * waterOpacity)
+                    },
                     border = BorderStroke(
                         1.dp,
                         if (hasMagneticInterference) Color(0x88F87171) else Color(0x66F3D267)
@@ -586,26 +608,26 @@ fun QiblaScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Precision Compass Dial with Built-In Bubble Level
+            // Precision Compass Dial with Built-In Bubble Level (GPU-Accelerated 120Hz Layer)
             Box(
                 modifier = Modifier
                     .size(284.dp)
                     .testTag("compass_dial_box"),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xCC092018),
-                    border = BorderStroke(3.dp, dialBorderColor),
-                    shadowElevation = 10.dp,
-                    modifier = Modifier.fillMaxSize()
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(glassBrush)
+                        .border(width = 2.5.dp, color = dialBorderColor, shape = CircleShape)
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         // Rotating Geographic North Dial (True North Corrected)
                         Canvas(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .rotate(animDial.value)
+                                .graphicsLayer { rotationZ = animDial.value }
                         ) {
                             val radius = size.minDimension / 2 - 14.dp.toPx()
                             val center = Offset(size.width / 2, size.height / 2)
@@ -662,11 +684,11 @@ fun QiblaScreen(
                             drawContext.canvas.nativeCanvas.drawText("غ", center.x - textRadius, center.y + 5.dp.toPx(), cardPaint)
                         }
 
-                        // Rotating Kaaba Pointer Arrow
+                        // Rotating Kaaba Pointer Arrow (GPU-Accelerated)
                         Canvas(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .rotate(animNeedle.value)
+                                .graphicsLayer { rotationZ = animNeedle.value }
                         ) {
                             val center = Offset(size.width / 2, size.height / 2)
                             val pointerLength = size.minDimension / 2 - 32.dp.toPx()
@@ -800,16 +822,14 @@ fun QiblaScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Precision Metrics Row
+            // Precision Metrics Row (Liquid Glass Cards)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Card(
+                LiquidGlassCard(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0x880C251D)),
-                    border = BorderStroke(1.dp, Color(0x33FFFFFF))
+                    cornerRadius = 18.dp
                 ) {
                     Column(
                         modifier = Modifier
@@ -837,11 +857,9 @@ fun QiblaScreen(
                     }
                 }
 
-                Card(
+                LiquidGlassCard(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0x880C251D)),
-                    border = BorderStroke(1.dp, Color(0x33FFFFFF))
+                    cornerRadius = 18.dp
                 ) {
                     Column(
                         modifier = Modifier
@@ -877,14 +895,10 @@ fun QiblaScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Geodesic & Calibration Note
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0x66092018),
-                border = BorderStroke(1.dp, Color(0x26FFFFFF)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 108.dp)
+            // Geodesic & Calibration Note (Liquid Glass)
+            LiquidGlassCard(
+                cornerRadius = 16.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -904,6 +918,8 @@ fun QiblaScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.navigationBarsPadding().height(124.dp))
         }
     }
 }

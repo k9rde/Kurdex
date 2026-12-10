@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -17,9 +18,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -31,8 +34,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.model.DayPrayerTimes
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
+import com.example.ui.theme.LocalWaterOpacity
 
 val ARABIC_MONTHS = listOf(
     "1. كانون الثاني (يناير)",
@@ -61,6 +66,10 @@ fun MonthlyImsakiahDialog(
     onDaySelected: (dayNumber: Int, monthNumber: Int, yearNumber: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val waterOpacity = LocalWaterOpacity.current
+    val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
+    val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -69,10 +78,13 @@ fun MonthlyImsakiahDialog(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xDD071912), Color(0xEE04100B))))
+                .background(glassBrush)
+                .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("monthly_imsakiah_dialog"),
-            color = Color(0xFF071912),
-            tonalElevation = 8.dp
+            color = Color.Transparent,
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier

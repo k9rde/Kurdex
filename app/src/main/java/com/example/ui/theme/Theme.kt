@@ -51,8 +51,8 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Use intentional Islamic Emerald theme for cohesive brand feel
+    darkTheme: Boolean = true,
+    dynamicColor: Boolean = false, // Intentional Islamic Liquid Glass theme for cohesive contrast
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {

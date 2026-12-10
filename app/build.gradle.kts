@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import groovy.json.JsonSlurper
 
 plugins {
   alias(libs.plugins.android.application)
@@ -8,6 +9,19 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val versionManifestFile = listOf(
+  file("${rootDir}/docs/version.json"),
+  file("${rootDir}/download-web/version.json")
+).firstOrNull { it.exists() }
+
+@Suppress("UNCHECKED_CAST")
+val versionManifest = versionManifestFile?.let {
+  JsonSlurper().parse(it) as? Map<String, Any?>
+}
+
+val dynamicVersionCode = (versionManifest?.get("versionCode") as? Number)?.toInt() ?: 13
+val dynamicVersionName = (versionManifest?.get("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.4.9"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -16,8 +30,8 @@ android {
     applicationId = "com.aistudio.vakittesbih.kzqwpm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 13
-    versionName = "1.4.9"
+    versionCode = dynamicVersionCode
+    versionName = dynamicVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

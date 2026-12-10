@@ -126,6 +126,7 @@ data class AppUiState(
     val showUpdateDialog: Boolean = false,
     val updateInfo: AppUpdateInfo = AppUpdateInfo(),
     val isCheckingForUpdate: Boolean = false,
+    val isAutoUpdateCheckEnabled: Boolean = true,
     val updateCheckFeedback: String = "",
     val isDeveloperModeEnabled: Boolean = false,
     val developerModeFeedback: String = "",
@@ -168,6 +169,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var lastAlarmScheduleKey: String = ""
     private var lastUpdateCheckTimestampMs: Long = 0L
     private var updateCheckJob: kotlinx.coroutines.Job? = null
+    private var apkDownloadJob: kotlinx.coroutines.Job? = null
 
     init {
         val savedCity = prefs.getSelectedCity()
@@ -243,6 +245,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 dailyDuaDateFormatted = todayDuaDateFormatted,
                 isDailyDuaOnlineUpdated = (prefs.onlineDailyDuaJson != null),
                 isDeveloperModeEnabled = prefs.isDeveloperModeEnabled,
+                isAutoUpdateCheckEnabled = prefs.isAutoUpdateCheckEnabled,
                 customUpdateUrl = prefs.customUpdateUrl,
                 completedPrayersToday = prefs.getCompletedPrayersForDate(todayDateKey),
                 prayerStreakDays = prefs.calculatePrayerStreakDays(),
@@ -283,10 +286,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             syncPrayerTimesWithOnline()
         }
 
-        // Check for updates automatically in background after startup
-        viewModelScope.launch {
-            delay(300)
-            checkForAppUpdate(isManualCheck = false)
+        // Check for updates automatically in background after startup if enabled
+        if (prefs.isAutoUpdateCheckEnabled) {
+            viewModelScope.launch {
+                delay(300)
+                checkForAppUpdate(isManualCheck = false)
+            }
         }
 
         // 1-second ticker loop for real-time countdown
@@ -1446,9 +1451,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val state = _uiState.value
-        if (state.isCheckingForUpdate || state.showUpdateDialog) return
+        if (!prefs.isAutoUpdateCheckEnabled || state.isCheckingForUpdate || state.showUpdateDialog) return
         val elapsedMs = System.currentTimeMillis() - lastUpdateCheckTimestampMs
         if (state.updateInfo.isCheckFailed || elapsedMs > 15 * 60 * 1000L) {
+            checkForAppUpdate(isManualCheck = false)
+        }
+    }
+
+    fun toggleAutoUpdateCheck() {
+        val next = !_uiState.value.isAutoUpdateCheckEnabled
+        prefs.isAutoUpdateCheckEnabled = next
+        _uiState.update { it.copy(isAutoUpdateCheckEnabled = next) }
+        if (next) {
             checkForAppUpdate(isManualCheck = false)
         }
     }
@@ -1524,8 +1538,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     currentVersionCode = currentCode,
                     currentVersionName = currentName,
                     latestVersionCode = currentCode + 1,
-                    latestVersionName = "1.4.8",
-                    releaseNotesAr = "🔄 جدولة مزامنة دورية في الخلفية عبر WorkManager لتحديث المواقيت عند توفر الإنترنت وتغيّر الموقع\n🎛️ خيار في الإعدادات لإظهار أو إخفاء إشعار العد التنازلي الدائم في لوحة الإشعارات\n✨ عرض ما تم إضافته في كل تحديث مع رموز وإيموجيات توضيحية داخل التطبيق وصفحة التحميل\n🧭 ترقية بوصلة القبلة بمعادلة فينسنتي وتعويض الإمالة ثلاثي الأبعاد",
+                    latestVersionName = "1.4.10",
+                    releaseDate = "2026-12-10",
+                    packageSizeMb = "29.3 MB",
+                    releaseNotesAr = "🌊 واجهة Liquid Glass مائية موحدة في كافة الشاشات مع شريط تحكم حي بالشفافية وأداء 120Hz\n🔕 احترام وضع الصامت وعدم الإزعاج: إشعار صامت عند تفعيل الصامت أو الهزاز أو عدم الإزعاج\n🔄 جدولة مزامنة دورية في الخلفية عبر WorkManager لتحديث المواقيت عند توفر الإنترنت وتغيّر الموقع\n🚀 نافذة تحديثات حية داخل التطبيق مع شريط تقدم مباشر وزر إلغاء التنزيل",
                     telegramChannelUrl = AppUpdateChecker.TELEGRAM_CHANNEL_URL,
                     directApkDownloadUrl = AppUpdateChecker.DIRECT_APK_DOWNLOAD_URL,
                     isMandatory = false,
@@ -1538,6 +1554,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openUpdateInTelegram(context: Context) {
         AppUpdateChecker.openTelegramChannel(context, _uiState.value.updateInfo.telegramChannelUrl)
+    }
+
+    fun cancelDirectApkDownload() {
+        apkDownloadJob?.cancel()
+        apkDownloadJob = null
+        _uiState.update {
+            it.copy(
+                updateInfo = it.updateInfo.copy(
+                    isDownloading = false,
+                    downloadProgress = 0f,
+                    downloadPercentage = 0,
+                    downloadProgressText = "",
+                    downloadErrorMessage = null
+                )
+            )
+        }
     }
 
     fun startDirectApkDownload(context: Context) {
@@ -1557,7 +1589,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-        viewModelScope.launch {
+        apkDownloadJob?.cancel()
+        apkDownloadJob = viewModelScope.launch {
             val result = AppUpdateChecker.downloadApkDirectly(
                 context = context,
                 downloadUrl = currentInfo.directApkDownloadUrl

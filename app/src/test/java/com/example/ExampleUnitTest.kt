@@ -227,13 +227,25 @@ class ExampleUnitTest {
     @Test
     fun testGitHubUpdateUrlResolutionAndVersionComparison() {
         val urls = com.example.util.AppUpdateChecker.resolveCandidateUpdateUrls("https://github.com/myuser/salati-app")
+        assertTrue(urls.any { it == "https://raw.githubusercontent.com/myuser/salati-app/main/docs/version.json" })
         assertTrue(urls.any { it == "https://raw.githubusercontent.com/myuser/salati-app/main/download-web/version.json" })
         assertTrue(urls.any { it == "https://raw.githubusercontent.com/myuser/salati-app/master/download-web/version.json" })
         assertTrue(urls.any { it == "https://api.github.com/repos/myuser/salati-app/releases/latest" })
 
         assertTrue(com.example.util.AppUpdateChecker.isRemoteVersionNewer(13, 13, "1.5.0", "1.4.9"))
+        assertTrue(com.example.util.AppUpdateChecker.isRemoteVersionNewer(12, 13, "1.5.0", "1.4.9"))
+        assertFalse(com.example.util.AppUpdateChecker.isRemoteVersionNewer(14, 13, "1.4.8", "1.4.9"))
         assertFalse(com.example.util.AppUpdateChecker.isRemoteVersionNewer(13, 13, "1.4.9", "1.4.9"))
         assertTrue(com.example.util.AppUpdateChecker.isRemoteVersionNewer(14, 13, "1.4.9", "1.4.9"))
+
+        assertEquals(
+            "https://k9rde.github.io/Kurdex/version.json?t=12345",
+            com.example.util.AppUpdateChecker.appendCacheBuster("https://k9rde.github.io/Kurdex/version.json", 12345L)
+        )
+        assertEquals(
+            "https://k9rde.github.io/Kurdex/version.json?v=1&t=12345",
+            com.example.util.AppUpdateChecker.appendCacheBuster("https://k9rde.github.io/Kurdex/version.json?v=1", 12345L)
+        )
     }
 
     @Test

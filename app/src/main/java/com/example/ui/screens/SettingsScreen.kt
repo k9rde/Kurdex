@@ -20,6 +20,11 @@ import com.example.R
 import com.example.model.AppWallpaper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
@@ -39,6 +44,7 @@ import androidx.core.content.ContextCompat
 import com.example.model.AdhanVoice
 import com.example.model.CalculationMethod
 import com.example.model.JuristicMethod
+import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.*
 import com.example.util.AppUpdateChecker
 import com.example.viewmodel.AppUiState
@@ -75,16 +81,26 @@ fun SettingsScreen(
     var showJuristicDialog by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
 
+    val glassBrush = remember(uiState.waterOpacity) {
+        Glassmorphism.dynamicGlassCardGradient(uiState.waterOpacity)
+    }
+    val glassBorder = remember(uiState.waterOpacity) {
+        Glassmorphism.dynamicGlassBorder(uiState.waterOpacity)
+    }
+    val cardTextPrimary = Color.White
+    val cardTextSecondary = Color(0xB8E2E8F0)
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = Color.Transparent
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 124.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
@@ -92,12 +108,12 @@ fun SettingsScreen(
                     text = "الإعدادات وضبط المواقيت",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = cardTextPrimary
                 )
                 Text(
-                    text = "تحديث وتصحيح التوقيت بالإنترنت، اختيار الدولة، وطريقة الحساب",
+                    text = "تحديث وتصحيح التوقيت بالإنترنت، المظهر الزجاجي، الأذان، والتحديثات",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = cardTextSecondary
                 )
             }
 
@@ -108,10 +124,14 @@ fun SettingsScreen(
 
             // Sync Now Card
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -201,10 +221,15 @@ fun SettingsScreen(
 
             // Master Adhan Notification Switch Card
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth().testTag("adhan_notification_card"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
+                        .testTag("adhan_notification_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -402,10 +427,15 @@ fun SettingsScreen(
             // Famous Imams Voice Selection List
             if (uiState.isAdhanNotificationEnabled) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().testTag("imams_voices_selection_card"),
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(glassBrush)
+                            .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
+                            .testTag("imams_voices_selection_card"),
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        color = Color.Transparent
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -604,13 +634,12 @@ fun SettingsScreen(
 
             item {
                 val city = uiState.selectedCity
-                Card(
+                LiquidGlassCard(
+                    cornerRadius = 20.dp,
+                    onClick = { viewModel.openCityPicker(true) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { viewModel.openCityPicker(true) }
-                        .testTag("settings_city_item"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        .testTag("settings_city_item")
                 ) {
                     Row(
                         modifier = Modifier
@@ -623,7 +652,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.Public,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = GoldLight,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
@@ -631,12 +660,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "تغيير الدولة أو المدينة",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "${if (city.nameAr.isNotEmpty()) city.nameAr else city.name}، ${if (city.countryAr.isNotEmpty()) city.countryAr else city.country}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = GoldAccent
                                 )
                             }
                         }
@@ -644,7 +674,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = cardTextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -653,13 +683,12 @@ fun SettingsScreen(
 
             // Calculation Method
             item {
-                Card(
+                LiquidGlassCard(
+                    cornerRadius = 20.dp,
+                    onClick = { showCalcMethodDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showCalcMethodDialog = true }
-                        .testTag("settings_calc_method_item"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        .testTag("settings_calc_method_item")
                 ) {
                     Row(
                         modifier = Modifier
@@ -672,7 +701,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.Calculate,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = GoldLight,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
@@ -680,12 +709,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "طريقة الحساب المعتمدة",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = uiState.calculationMethod.titleAr,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = GoldAccent
                                 )
                             }
                         }
@@ -693,7 +723,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = cardTextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -702,12 +732,10 @@ fun SettingsScreen(
 
             // Asr Juristic Method
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showJuristicDialog = true },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                LiquidGlassCard(
+                    cornerRadius = 20.dp,
+                    onClick = { showJuristicDialog = true },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
@@ -720,7 +748,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.Schedule,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = GoldLight,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
@@ -728,12 +756,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "المذهب الفقهي لصلاة العصر",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = uiState.juristicMethod.titleAr,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = GoldAccent
                                 )
                             }
                         }
@@ -741,7 +770,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = cardTextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -754,12 +783,15 @@ fun SettingsScreen(
             }
 
             item {
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("settings_water_blur_card"),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(
@@ -918,12 +950,15 @@ fun SettingsScreen(
             }
 
             item {
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("settings_wallpaper_card"),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(
@@ -948,12 +983,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "تغيير خلفية التطبيق",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "اختر الخلفية المناسبة (الكعبة المشرفة، المسجد والنجوم، التموج المائي، أو الزخرفة)",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                         }
@@ -985,10 +1021,14 @@ fun SettingsScreen(
 
             // Sound Toggle Switch
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Row(
                         modifier = Modifier
@@ -1001,7 +1041,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = if (uiState.isSoundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = GoldLight,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
@@ -1009,12 +1049,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "المؤثر الصوتي",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "صوت نقرة خفيفة وهادئة مع كل تسبيحة",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                         }
@@ -1030,10 +1071,14 @@ fun SettingsScreen(
 
             // Vibration Toggle Switch
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Row(
                         modifier = Modifier
@@ -1046,7 +1091,7 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = if (uiState.isVibrationEnabled) Icons.Default.Vibration else Icons.Default.Smartphone,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = GoldLight,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(14.dp))
@@ -1054,12 +1099,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "الاهتزاز التفاعلي (Haptic)",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "اهتزاز دقيق مع كل عدة واهتزاز مزدوج عند اكتمال الدورة",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                         }
@@ -1079,10 +1125,14 @@ fun SettingsScreen(
             }
 
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1097,7 +1147,7 @@ fun SettingsScreen(
                                 text = "مواقيت الصلاة والتسبيح الذكي",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = cardTextPrimary
                             )
                         }
 
@@ -1106,88 +1156,7 @@ fun SettingsScreen(
                         Text(
                             text = "يدعم التطبيق توقيت جميع دول العالم أوفلاين بحسابات فلكية دقيقة، وعند توفر اتصال بالإنترنت يقوم تلقائياً بالتحقق من الوقت وضبطه وتصحيحه بناءً على الشهر والسنة وموقع الدولة المعتمد.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Social Media Accounts Section
-            item {
-                SettingsSectionHeader(title = "حسابات التواصل الاجتماعي والمطور")
-            }
-
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "يسعدنا تواصلكم واقتراحاتكم لتطوير التطبيق عبر الحسابات الرسمية التالية:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        // Instagram
-                        SocialAccountItem(
-                            platformName = "إنستغرام (Instagram)",
-                            handle = "@0nusn",
-                            iconResId = R.drawable.ic_social_instagram,
-                            brandColor = Color(0xFFE1306C),
-                            testTag = "social_instagram_button",
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn"))
-                                try {
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
-                        )
-
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            thickness = 1.dp
-                        )
-
-                        // Telegram
-                        SocialAccountItem(
-                            platformName = "تيليجرام (Telegram)",
-                            handle = "@AS3SA",
-                            iconResId = R.drawable.ic_social_telegram,
-                            brandColor = Color(0xFF2AABEE),
-                            testTag = "social_telegram_button",
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/AS3SA"))
-                                try {
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
-                        )
-
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            thickness = 1.dp
-                        )
-
-                        // WhatsApp
-                        SocialAccountItem(
-                            platformName = "واتساب (WhatsApp)",
-                            handle = "+9647746088000",
-                            iconResId = R.drawable.ic_social_whatsapp,
-                            brandColor = Color(0xFF25D366),
-                            testTag = "social_whatsapp_button",
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000"))
-                                try {
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
+                            color = cardTextSecondary
                         )
                     }
                 }
@@ -1199,12 +1168,15 @@ fun SettingsScreen(
             }
 
             item {
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("app_update_settings_card"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -1350,6 +1322,36 @@ fun SettingsScreen(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Automatic Update Check Toggle
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "التحقق التلقائي من التحديثات",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
+                                )
+                                Text(
+                                    text = "فحص وجود إصدارات جديدة في الخلفية تلقائياً عند فتح التطبيق",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cardTextSecondary
+                                )
+                            }
+                            Switch(
+                                checked = uiState.isAutoUpdateCheckEnabled,
+                                onCheckedChange = { viewModel.toggleAutoUpdateCheck() },
+                                modifier = Modifier.testTag("auto_update_check_switch")
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(14.dp))
 
                         // Check For Update Button
@@ -1360,21 +1362,21 @@ fun SettingsScreen(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("check_update_button"),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = EmeraldPrimary,
-                                contentColor = Color.White
+                                containerColor = Color(0xFF38BDF8),
+                                contentColor = Color(0xFF05131E)
                             ),
                             enabled = !uiState.isCheckingForUpdate
                         ) {
                             if (uiState.isCheckingForUpdate) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = Color(0xFF05131E),
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("جارٍ التحقق...")
+                                Text("جارٍ التحقق...", fontWeight = FontWeight.Bold)
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
@@ -1383,8 +1385,8 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "التحقق من وجود تحديث جديد",
-                                    fontWeight = FontWeight.Bold
+                                    text = "التحقق من التحديثات",
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
                         }
@@ -1534,8 +1536,113 @@ fun SettingsScreen(
                 }
             }
 
+            // MANDATORY Contact Developer Card at the Very Bottom of Settings
             item {
-                Spacer(modifier = Modifier.height(28.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xD907111E),
+                                    Color(0xEB050C17)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0x4D38BDF8),
+                                    Color(0x22FFFFFF),
+                                    Color(0x3D2DD4BF)
+                                )
+                            ),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .testTag("developer_contact_bottom_card"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                    ) {
+                        Text(
+                            text = "للتواصل مع المطور",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF38BDF8),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Physically Left = WhatsApp (+9647746088000), Right = Instagram (0nusn)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Left button: WhatsApp with green border/glow
+                                Surface(
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647746088000"))
+                                        runCatching { context.startActivity(intent) }
+                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0x1F25D366),
+                                    border = BorderStroke(1.5.dp, Color(0xB325D366)),
+                                    shadowElevation = 10.dp,
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .testTag("social_whatsapp_button")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_social_whatsapp),
+                                            contentDescription = "واتساب المطور +9647746088000",
+                                            tint = Color(0xFF25D366),
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                }
+
+                                // Right button: Instagram with pink/violet border/glow
+                                Surface(
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/0nusn"))
+                                        runCatching { context.startActivity(intent) }
+                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0x1FEC4899),
+                                    border = BorderStroke(
+                                        1.5.dp,
+                                        Brush.linearGradient(
+                                            colors = listOf(Color(0xCCEC4899), Color(0xCCA855F7))
+                                        )
+                                    ),
+                                    shadowElevation = 10.dp,
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .testTag("social_instagram_button")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_social_instagram),
+                                            contentDescription = "إنستغرام المطور @0nusn",
+                                            tint = Color(0xFFF472B6),
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1643,72 +1750,6 @@ fun SettingsSectionHeader(title: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
     )
-}
-
-@Composable
-fun SocialAccountItem(
-    platformName: String,
-    handle: String,
-    iconResId: Int,
-    brandColor: Color,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = brandColor.copy(alpha = 0.08f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(brandColor.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconResId),
-                    contentDescription = platformName,
-                    tint = brandColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = platformName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "\u2066$handle\u2069",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = brandColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "الانتقال إلى $platformName",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
 }
 
 @Composable
