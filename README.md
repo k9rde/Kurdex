@@ -66,11 +66,17 @@
 
 ---
 
-## 💬 للتواصل مع المطور
+<h3 align="center">للتواصل مع المطور</h3>
 
-- 💚 **واتساب:** [+9647746088000](https://wa.me/9647746088000)
-- 📸 **إنستغرام:** [@0nusn](https://instagram.com/0nusn)
-- ✈️ **تيليجرام:** [@AS3SA](https://t.me/AS3SA)
+<p align="center">
+  <a href="https://wa.me/9647746088000">
+    <img src="https://img.shields.io/badge/WhatsApp-%2B9647746088000-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp +9647746088000" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://instagram.com/0nusn">
+    <img src="https://img.shields.io/badge/Instagram-%400nusn-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram 0nusn" />
+  </a>
+</p>
 
 ---
 

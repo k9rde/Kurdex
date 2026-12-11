@@ -89,15 +89,15 @@ jobs:
           fi
 
           if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 --decode > debug.keystore
             echo "Decoded debug.keystore from DEBUG_KEYSTORE_BASE64 secret"
           elif [ -f "debug.keystore.base64" ]; then
-            base64 --decode debug.keystore.base64 > debug.keystore
+            tr -d ' \n\r\t' < debug.keystore.base64 | base64 --decode > debug.keystore
             echo "Decoded debug.keystore from repository debug.keystore.base64"
           fi
 
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/release-upload-key.jks"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 --decode > "$GITHUB_WORKSPACE/release-upload-key.jks"
             ALIAS_VAL="${KEY_ALIAS:-upload}"
             echo "has_release_keystore=true" >> "$GITHUB_OUTPUT"
             echo "keystore_file=$GITHUB_WORKSPACE/release-upload-key.jks" >> "$GITHUB_OUTPUT"
