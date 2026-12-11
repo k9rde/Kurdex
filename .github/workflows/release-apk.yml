@@ -18,6 +18,8 @@ jobs:
   build-and-release:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -115,8 +117,8 @@ jobs:
       - name: Build Dual Artifacts (.apk + signed .aab)
         env:
           KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_file }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'android' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
+          STORE_PASSWORD: ${{ steps.signing.outputs.has_release_keystore == 'true' && secrets.STORE_PASSWORD || 'android' }}
+          KEY_PASSWORD: ${{ steps.signing.outputs.has_release_keystore == 'true' && secrets.KEY_PASSWORD || 'android' }}
           KEY_ALIAS_VAL: ${{ steps.signing.outputs.key_alias }}
         run: |
           chmod +x gradlew
