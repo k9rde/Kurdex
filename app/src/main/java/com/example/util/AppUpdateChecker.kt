@@ -2,6 +2,8 @@ package com.example.util
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -19,6 +21,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -459,7 +462,7 @@ object AppUpdateChecker {
                         }
                     }
 
-                    val isValidApk = targetFile.exists() && targetFile.length() > 100_000L && try {
+                    val isValidZipApk = targetFile.exists() && targetFile.length() > 100_000L && try {
                         targetFile.inputStream().use { fis ->
                             val header = ByteArray(2)
                             fis.read(header) == 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()
@@ -468,13 +471,19 @@ object AppUpdateChecker {
                         false
                     }
 
-                    if (isValidApk) {
-                        onProgress(1.0f, 100, "اكتمل التنزيل بنجاح (100%)")
-                        true
-                    } else {
+                    if (!isValidZipApk) {
                         targetFile.delete()
                         throw IllegalStateException("ملف التحديث المحمّل غير صالح أو غير مكتمل")
                     }
+
+                    val archiveValidationError = validateDownloadedApkArchive(context, targetFile)
+                    if (archiveValidationError != null) {
+                        targetFile.delete()
+                        throw IllegalStateException(archiveValidationError)
+                    }
+
+                    onProgress(1.0f, 100, "اكتمل التنزيل بنجاح (100%)")
+                    true
                 }
 
                 if (downloadedSuccess && destinationFile != null) {
@@ -526,6 +535,92 @@ object AppUpdateChecker {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to launch APK installation intent: ${e.message}")
         }
+    }
+
+    internal fun validateDownloadedApkArchive(context: Context, apkFile: File): String? {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
+
+        val archiveInfo = try {
+            pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to parse downloaded APK archive: ${e.message}")
+            null
+        } ?: return "ملف التحديث المحمّل تالف أو غير صالح للقراءة كحزمة APK."
+
+        val installedVersionCode = getInstalledVersionCode(context).toLong()
+        val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            archiveInfo.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            archiveInfo.versionCode.toLong()
+        }
+
+        val installedCertDigests = try {
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            extractSigningCertSha256Digests(installedInfo)
+        } catch (_: Exception) {
+            emptySet()
+        }
+        val archiveCertDigests = extractSigningCertSha256Digests(archiveInfo)
+
+        return validateArchiveMetadata(
+            expectedPackageName = context.packageName,
+            archivePackageName = archiveInfo.packageName,
+            installedVersionCode = installedVersionCode,
+            archiveVersionCode = archiveVersionCode,
+            installedCertDigests = installedCertDigests,
+            archiveCertDigests = archiveCertDigests
+        )
+    }
+
+    internal fun validateArchiveMetadata(
+        expectedPackageName: String,
+        archivePackageName: String?,
+        installedVersionCode: Long,
+        archiveVersionCode: Long,
+        installedCertDigests: Set<String> = emptySet(),
+        archiveCertDigests: Set<String> = emptySet()
+    ): String? {
+        if (archivePackageName.isNullOrBlank() || archivePackageName != expectedPackageName) {
+            return "معرّف الحزمة في ملف التحديث ($archivePackageName) لا يطابق التطبيق الحالي ($expectedPackageName)."
+        }
+        if (archiveVersionCode <= installedVersionCode) {
+            return "رقم إصدار التحديث ($archiveVersionCode) ليس أحدث من الإصدار المثبت حالياً ($installedVersionCode)."
+        }
+        if (installedCertDigests.isNotEmpty() && archiveCertDigests.isNotEmpty() &&
+            installedCertDigests.intersect(archiveCertDigests).isEmpty()
+        ) {
+            return "شهادة التوقيع الرقمي للتحديث تختلف عن النسخة المثبتة حالياً، مما سيمنع أندرويد من تثبيته (التطبيق ليس مثبتاً). يُرجى حذف النسخة القديمة لمرة واحدة ثم تثبيت الإصدار الجديد."
+        }
+        return null
+    }
+
+    private fun extractSigningCertSha256Digests(packageInfo: PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = packageInfo.signingInfo
+            when {
+                signingInfo == null -> null
+                signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners
+                else -> signingInfo.signingCertificateHistory
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            packageInfo.signatures
+        }
+
+        if (signatures.isNullOrEmpty()) return emptySet()
+        return signatures.mapNotNull { sig ->
+            runCatching {
+                val digest = MessageDigest.getInstance("SHA-256").digest(sig.toByteArray())
+                digest.joinToString("") { "%02x".format(it) }
+            }.getOrNull()
+        }.toSet()
     }
 
     fun openTelegramChannel(context: Context, telegramUrl: String = TELEGRAM_CHANNEL_URL) {

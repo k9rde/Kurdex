@@ -103,20 +103,13 @@ jobs:
             echo "keystore_file=$GITHUB_WORKSPACE/release-upload-key.jks" >> "$GITHUB_OUTPUT"
             echo "key_alias=$ALIAS_VAL" >> "$GITHUB_OUTPUT"
           elif [ -f "$GITHUB_WORKSPACE/debug.keystore" ]; then
-            # Zero-config consistent signing fallback using repository debug.keystore (no signature conflicts on updates)
+            # Permanent debug.keystore provided via DEBUG_KEYSTORE_BASE64 secret or repo debug.keystore.base64
             echo "has_release_keystore=false" >> "$GITHUB_OUTPUT"
             echo "keystore_file=$GITHUB_WORKSPACE/debug.keystore" >> "$GITHUB_OUTPUT"
             echo "key_alias=androiddebugkey" >> "$GITHUB_OUTPUT"
           else
-            # Last-resort CI keystore so both APK & signed AAB still build if debug.keystore is absent
-            keytool -genkeypair -v \
-              -keystore "$GITHUB_WORKSPACE/fallback-upload-key.jks" \
-              -storepass android -keypass android \
-              -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=SalatiApp, OU=Android, O=Kurdex, L=Mosul, S=Nineveh, C=IQ"
-            echo "has_release_keystore=false" >> "$GITHUB_OUTPUT"
-            echo "keystore_file=$GITHUB_WORKSPACE/fallback-upload-key.jks" >> "$GITHUB_OUTPUT"
-            echo "key_alias=upload" >> "$GITHUB_OUTPUT"
+            echo "::error::Missing permanent signing keystore! Add KEYSTORE_BASE64 (+ STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) OR DEBUG_KEYSTORE_BASE64 to GitHub Repository Secrets. Random throwaway keystores are strictly disabled so updates never show 'App not installed'."
+            exit 1
           fi
 
       - name: Build Dual Artifacts (.apk + signed .aab)
@@ -145,10 +138,30 @@ jobs:
             exit 1
           fi
 
+          APKSIGNER_BIN=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER_BIN" ]; then
+            echo "ERROR: apksigner not found in Android SDK build-tools!"
+            exit 1
+          fi
+
+          "$APKSIGNER_BIN" sign \
+            --min-sdk-version 21 \
+            --ks "$KEYSTORE_PATH" \
+            --ks-pass "pass:$STORE_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS_VAL" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            "$APK_PATH"
+
+          "$APKSIGNER_BIN" verify --min-sdk-version 21 --verbose --print-certs "$APK_PATH"
+
           jarsigner -verify "$AAB_PATH" >/dev/null 2>&1 || \
             jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
               -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
               "$AAB_PATH" "$KEY_ALIAS_VAL"
+          jarsigner -verify "$AAB_PATH"
 
           cp -f "$APK_PATH" docs/salati-app.apk
           cp -f "$APK_PATH" download-web/salati-app.apk

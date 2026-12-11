@@ -220,8 +220,49 @@ class ExampleUnitTest {
         // Check Mosul Iraq Qibla angle roughly south (~190 degrees)
         val qiblaMosul = PrayerCalculator.getQiblaAngle(36.3489, 43.1577)
         assertTrue("Mosul Qibla should point South/Southwest (~190 deg), got $qiblaMosul", qiblaMosul in 180.0..200.0)
-        assertEquals(15, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
-        assertEquals("1.4.11", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
+        assertEquals(16, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
+        assertEquals("1.4.12", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
+    }
+
+    @Test
+    fun testApkArchiveMetadataValidation() {
+        val pkg = "com.aistudio.vakittesbih.kzqwpm"
+        assertNull(
+            com.example.util.AppUpdateChecker.validateArchiveMetadata(
+                expectedPackageName = pkg,
+                archivePackageName = pkg,
+                installedVersionCode = 16L,
+                archiveVersionCode = 17L,
+                installedCertDigests = setOf("abc123"),
+                archiveCertDigests = setOf("abc123")
+            )
+        )
+        assertNotNull(
+            com.example.util.AppUpdateChecker.validateArchiveMetadata(
+                expectedPackageName = pkg,
+                archivePackageName = "com.other.app",
+                installedVersionCode = 16L,
+                archiveVersionCode = 17L
+            )
+        )
+        assertNotNull(
+            com.example.util.AppUpdateChecker.validateArchiveMetadata(
+                expectedPackageName = pkg,
+                archivePackageName = pkg,
+                installedVersionCode = 16L,
+                archiveVersionCode = 16L
+            )
+        )
+        assertNotNull(
+            com.example.util.AppUpdateChecker.validateArchiveMetadata(
+                expectedPackageName = pkg,
+                archivePackageName = pkg,
+                installedVersionCode = 16L,
+                archiveVersionCode = 17L,
+                installedCertDigests = setOf("abc123"),
+                archiveCertDigests = setOf("def456")
+            )
+        )
     }
 
     @Test
