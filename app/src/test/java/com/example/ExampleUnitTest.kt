@@ -220,8 +220,8 @@ class ExampleUnitTest {
         // Check Mosul Iraq Qibla angle roughly south (~190 degrees)
         val qiblaMosul = PrayerCalculator.getQiblaAngle(36.3489, 43.1577)
         assertTrue("Mosul Qibla should point South/Southwest (~190 deg), got $qiblaMosul", qiblaMosul in 180.0..200.0)
-        assertEquals(14, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
-        assertEquals("1.4.10", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
+        assertEquals(15, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
+        assertEquals("1.4.11", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
     }
 
     @Test
