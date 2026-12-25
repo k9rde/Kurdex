@@ -123,10 +123,16 @@ fun AppUpdateDialog(
                                 }
                             }
 
+                            val showClose = !updateInfo.isMandatory && !updateInfo.isDownloading
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(
+                                        start = 14.dp,
+                                        top = 14.dp,
+                                        bottom = 14.dp,
+                                        end = if (showClose) 42.dp else 14.dp
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -156,8 +162,8 @@ fun AppUpdateDialog(
                                         }
                                     } else {
                                         Image(
-                                            painter = painterResource(id = R.drawable.update_dialog_preview_1794437700331),
-                                            contentDescription = "أيقونة التحديث",
+                                            painter = painterResource(id = R.drawable.ic_prayer_man),
+                                            contentDescription = "أيقونة تطبيق صلاتي وأذكاري",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize()
                                         )
@@ -181,7 +187,7 @@ fun AppUpdateDialog(
                                     Text(
                                         text = "الإصدار المثبت حالياً: v${updateInfo.currentVersionName}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xB3E2E8F0)
+                                        color = Color(0xD8E2E8F0)
                                     )
                                 }
                             }
