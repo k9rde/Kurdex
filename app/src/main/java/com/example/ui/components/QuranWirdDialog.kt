@@ -89,6 +89,7 @@ fun QuranWirdDialog(
                 .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("quran_wird_dialog"),
             color = Color.Transparent,
+            contentColor = Color.White,
             tonalElevation = 0.dp
         ) {
             Column(

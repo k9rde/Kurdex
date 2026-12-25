@@ -52,7 +52,8 @@ class PrayerTimesSyncWorker(
         return try {
             val nowMillis = System.currentTimeMillis()
             val resolvedLocation = resolveTargetLocation(context, prefs, nowMillis)
-            val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedLocation.timezone)
+            val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(resolvedLocation, nowMillis)
+            val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
             val cal = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
             val year = cal.get(Calendar.YEAR)
             val month = cal.get(Calendar.MONTH) + 1
@@ -66,8 +67,9 @@ class PrayerTimesSyncWorker(
                 JuristicMethod.STANDARD
             }
 
-            val cacheKey =
-                "${resolvedLocation.id}_${year}_${month}_${day}_${calcMethod.name}_${juristicMethod.name}"
+            val cacheKey = OnlinePrayerSyncManager.buildCacheKey(
+                resolvedLocation.id, year, month, day, calcMethod, juristicMethod
+            )
 
             val shouldFetchOnline = shouldPerformSync(
                 prefs = prefs,
@@ -83,41 +85,45 @@ class PrayerTimesSyncWorker(
             var finalTimes: DayPrayerTimes? = null
 
             if (shouldFetchOnline && OnlinePrayerSyncManager.isNetworkAvailable(context)) {
-                val onlineTimes = OnlinePrayerSyncManager.fetchOnlineDayPrayerTimes(
+                val onlineResult = OnlinePrayerSyncManager.fetchOnlineDayPrayerResult(
                     year = year,
                     month = month,
                     day = day,
                     latitude = resolvedLocation.latitude,
                     longitude = resolvedLocation.longitude,
-                    timeZone = resolvedLocation.timezone,
+                    timeZone = resolvedTz,
                     methodId = calcMethod.aladhanId,
-                    juristicFactor = juristicMethod.shadowFactor
+                    juristicFactor = juristicMethod.shadowFactor,
+                    fajrOffset = prefs.getPrayerOffset("fajr"),
+                    sunriseOffset = prefs.getPrayerOffset("sunrise"),
+                    dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
+                    asrOffset = prefs.getPrayerOffset("asr"),
+                    maghribOffset = prefs.getPrayerOffset("maghrib"),
+                    ishaOffset = prefs.getPrayerOffset("isha"),
+                    nowMillis = nowMillis
                 )
 
-                if (onlineTimes != null) {
-                    val cacheJson = JSONObject().apply {
-                        put("fajr", onlineTimes.fajr)
-                        put("sunrise", onlineTimes.sunrise)
-                        put("dhuhr", onlineTimes.dhuhr)
-                        put("asr", onlineTimes.asr)
-                        put("maghrib", onlineTimes.maghrib)
-                        put("isha", onlineTimes.isha)
-                        put("midnight", onlineTimes.midnight)
-                        put("hijri", onlineTimes.hijriFormatted)
-                    }
-                    prefs.saveCachedDayTimings(cacheKey, cacheJson.toString())
+                if (onlineResult != null) {
+                    prefs.saveCachedDayTimings(cacheKey, onlineResult.rawCacheJson)
                     prefs.lastSyncTimestamp = nowMillis
                     prefs.recordSyncedLocationAndDate(
                         latitude = resolvedLocation.latitude,
                         longitude = resolvedLocation.longitude,
                         dateKey = dateKey
                     )
-                    finalTimes = onlineTimes
+                    finalTimes = onlineResult.dayTimes
                     usedOnlineData = true
                 } else if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
-                    // Schedule offline astronomical fallback before retrying online fetch later
-                    val fallbackTimes = calculateAstronomicalTimes(
-                        year, month, day, resolvedLocation, calcMethod, juristicMethod, prefs
+                    // Schedule cached/offline fallback before retrying online fetch later
+                    val fallbackTimes = OnlinePrayerSyncManager.resolveDayPrayerTimes(
+                        prefs = prefs,
+                        city = resolvedLocation,
+                        year = year,
+                        month = month,
+                        day = day,
+                        method = calcMethod,
+                        juristic = juristicMethod,
+                        nowMillis = nowMillis
                     )
                     applyUpdatedPrayerTimes(context, resolvedLocation, fallbackTimes)
                     return Result.retry()
@@ -125,8 +131,15 @@ class PrayerTimesSyncWorker(
             }
 
             if (finalTimes == null) {
-                finalTimes = calculateAstronomicalTimes(
-                    year, month, day, resolvedLocation, calcMethod, juristicMethod, prefs
+                finalTimes = OnlinePrayerSyncManager.resolveDayPrayerTimes(
+                    prefs = prefs,
+                    city = resolvedLocation,
+                    year = year,
+                    month = month,
+                    day = day,
+                    method = calcMethod,
+                    juristic = juristicMethod,
+                    nowMillis = nowMillis
                 )
                 if (!shouldFetchOnline && prefs.lastSyncedDateKey.isBlank()) {
                     prefs.recordSyncedLocationAndDate(
@@ -162,33 +175,6 @@ class PrayerTimesSyncWorker(
         AdhanNotificationHelper.scheduleAllPrayers(context, times, cityLabel)
         PrayerWidgetProvider.updateAllWidgets(context)
         PrayerTimeNotificationService.syncServiceState(context)
-    }
-
-    private fun calculateAstronomicalTimes(
-        year: Int,
-        month: Int,
-        day: Int,
-        city: City,
-        calcMethod: CalculationMethod,
-        juristicMethod: JuristicMethod,
-        prefs: PreferencesManager
-    ): DayPrayerTimes {
-        return PrayerCalculator.calculateTimes(
-            year = year,
-            month = month,
-            day = day,
-            lat = city.latitude,
-            lng = city.longitude,
-            timeZone = city.timezone,
-            method = calcMethod,
-            juristic = juristicMethod,
-            fajrOffset = prefs.getPrayerOffset("fajr"),
-            sunriseOffset = prefs.getPrayerOffset("sunrise"),
-            dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
-            asrOffset = prefs.getPrayerOffset("asr"),
-            maghribOffset = prefs.getPrayerOffset("maghrib"),
-            ishaOffset = prefs.getPrayerOffset("isha")
-        )
     }
 
     companion object {

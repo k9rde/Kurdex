@@ -63,6 +63,7 @@ fun CityPickerDialog(
                 .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("city_picker_dialog"),
             color = Color.Transparent,
+            contentColor = Color.White,
             tonalElevation = 0.dp
         ) {
             Column(

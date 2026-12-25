@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class AppUiState(
     // Prayer state
@@ -328,8 +329,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val state = _uiState.value
-            val cityTz = PrayerCalculator.getTimeZoneForOffset(state.selectedCity.timezone)
-            val cal = Calendar.getInstance(cityTz)
+            val nowMillis = System.currentTimeMillis()
+            val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, nowMillis)
+            val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
+            val cal = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
             if (state.dayOffset != 0) {
                 cal.add(Calendar.DAY_OF_YEAR, state.dayOffset)
             }
@@ -337,47 +340,49 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val m = cal.get(Calendar.MONTH) + 1
             val d = cal.get(Calendar.DAY_OF_MONTH)
 
-            val onlineTimes = OnlinePrayerSyncManager.fetchOnlineDayPrayerTimes(
+            val onlineResult = OnlinePrayerSyncManager.fetchOnlineDayPrayerResult(
                 year = y,
                 month = m,
                 day = d,
                 latitude = state.selectedCity.latitude,
                 longitude = state.selectedCity.longitude,
-                timeZone = state.selectedCity.timezone,
+                timeZone = resolvedTz,
                 methodId = state.calculationMethod.aladhanId,
-                juristicFactor = state.juristicMethod.shadowFactor
+                juristicFactor = state.juristicMethod.shadowFactor,
+                fajrOffset = prefs.getPrayerOffset("fajr"),
+                sunriseOffset = prefs.getPrayerOffset("sunrise"),
+                dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
+                asrOffset = prefs.getPrayerOffset("asr"),
+                maghribOffset = prefs.getPrayerOffset("maghrib"),
+                ishaOffset = prefs.getPrayerOffset("isha"),
+                nowMillis = nowMillis
             )
 
-            if (onlineTimes != null) {
-                // Save to cache
-                val cacheKey = "${state.selectedCity.id}_${y}_${m}_${d}_${state.calculationMethod.name}_${state.juristicMethod.name}"
-                val cacheJson = JSONObject().apply {
-                    put("fajr", onlineTimes.fajr)
-                    put("sunrise", onlineTimes.sunrise)
-                    put("dhuhr", onlineTimes.dhuhr)
-                    put("asr", onlineTimes.asr)
-                    put("maghrib", onlineTimes.maghrib)
-                    put("isha", onlineTimes.isha)
-                    put("midnight", onlineTimes.midnight)
-                    put("hijri", onlineTimes.hijriFormatted)
-                }
-                prefs.saveCachedDayTimings(cacheKey, cacheJson.toString())
-                prefs.lastSyncTimestamp = System.currentTimeMillis()
+            if (onlineResult != null) {
+                // Save raw (un-offset) timings to cache so manual offset changes stay accurate
+                val cacheKey = OnlinePrayerSyncManager.buildCacheKey(
+                    state.selectedCity.id, y, m, d, state.calculationMethod, state.juristicMethod
+                )
+                prefs.saveCachedDayTimings(cacheKey, onlineResult.rawCacheJson)
+                prefs.lastSyncTimestamp = nowMillis
                 prefs.recordSyncedLocationAndDate(
                     latitude = state.selectedCity.latitude,
                     longitude = state.selectedCity.longitude,
                     dateKey = "${y}_${m}_${d}"
                 )
 
-                val nowInCity = Calendar.getInstance(cityTz)
-                val syncFormatted12 = PrayerCalculator.format12FromHourMinute(nowInCity.get(Calendar.HOUR_OF_DAY), nowInCity.get(Calendar.MINUTE))
+                val nowInCity = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
+                val syncFormatted12 = PrayerCalculator.format12FromHourMinute(
+                    nowInCity.get(Calendar.HOUR_OF_DAY),
+                    nowInCity.get(Calendar.MINUTE)
+                )
 
+                applyCalculatedPrayerTimes(onlineResult.dayTimes, isOnline = true, state = state)
                 _uiState.update {
                     it.copy(
-                        prayerTimes = onlineTimes,
                         isOnlineSyncing = false,
                         isOnlineSynced = true,
-                        syncStatusMessage = "تم تحديث وضبط مواقيت الصلاة عبر الإنترنت بنجاح لهذا الشهر",
+                        syncStatusMessage = "تم تحديث وضبط مواقيت الصلاة عبر الإنترنت بنجاح",
                         lastSyncFormatted = syncFormatted12
                     )
                 }
@@ -630,8 +635,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     dLat * dLat + dLng * dLng
                 }
 
-                val deviceTzHours = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3600000.0
-                val resolvedTimezone = closest?.timezone ?: deviceTzHours
+                val deviceTzHours = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3_600_000.0
+                val resolvedTimezone = deviceTzHours
                 val resolvedRegion = closest?.region ?: "الشرق الأوسط والخليج"
                 val finalCityName = when {
                     detectedCityName.isNotEmpty() -> detectedCityName
@@ -736,8 +741,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun recalculatePrayerTimes() {
         val state = _uiState.value
-        val cityTz = PrayerCalculator.getTimeZoneForOffset(state.selectedCity.timezone)
-        val cal = Calendar.getInstance(cityTz)
+        val nowMillis = System.currentTimeMillis()
+        val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, nowMillis)
+        val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
+        val cal = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
         if (state.dayOffset != 0) {
             cal.add(Calendar.DAY_OF_YEAR, state.dayOffset)
         }
@@ -745,49 +752,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val month = cal.get(Calendar.MONTH) + 1
         val day = cal.get(Calendar.DAY_OF_MONTH)
 
-        // Check if we have cached online timings for this exact day & city
-        val cacheKey = "${state.selectedCity.id}_${year}_${month}_${day}_${state.calculationMethod.name}_${state.juristicMethod.name}"
-        val cachedJson = prefs.getCachedDayTimings(cacheKey)
-
-        if (cachedJson != null) {
-            try {
-                val obj = JSONObject(cachedJson)
-                val fajr = obj.getString("fajr")
-                val sunrise = obj.getString("sunrise")
-                val dhuhr = obj.getString("dhuhr")
-                val asr = obj.getString("asr")
-                val maghrib = obj.getString("maghrib")
-                val isha = obj.getString("isha")
-                val midnight = obj.optString("midnight", "23:45")
-                val hijri = obj.optString("hijri", "")
-
-                val assembled = assembleDayTimes(year, month, day, state.selectedCity.timezone, fajr, sunrise, dhuhr, asr, maghrib, isha, midnight, hijri, isOnline = true)
-                applyCalculatedPrayerTimes(assembled, isOnline = true, state = state)
-                return
-            } catch (e: Exception) {
-                // fallback to calculation
-            }
-        }
-
-        // Calculate using local offline high-precision algorithm with city timezone
-        val times = PrayerCalculator.calculateTimes(
+        val times = OnlinePrayerSyncManager.resolveDayPrayerTimes(
+            prefs = prefs,
+            city = state.selectedCity,
             year = year,
             month = month,
             day = day,
-            lat = state.selectedCity.latitude,
-            lng = state.selectedCity.longitude,
-            timeZone = state.selectedCity.timezone,
             method = state.calculationMethod,
             juristic = state.juristicMethod,
-            fajrOffset = prefs.getPrayerOffset("fajr"),
-            sunriseOffset = prefs.getPrayerOffset("sunrise"),
-            dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
-            asrOffset = prefs.getPrayerOffset("asr"),
-            maghribOffset = prefs.getPrayerOffset("maghrib"),
-            ishaOffset = prefs.getPrayerOffset("isha")
+            nowMillis = nowMillis
         )
-
-        applyCalculatedPrayerTimes(times, isOnline = false, state = state)
+        applyCalculatedPrayerTimes(times, isOnline = times.isOnlineVerified, state = state)
     }
 
     private fun applyCalculatedPrayerTimes(times: DayPrayerTimes, isOnline: Boolean, state: AppUiState) {
@@ -861,8 +836,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun openMonthlyImsakiah(open: Boolean) {
         if (open) {
             val state = _uiState.value
-            val cityTz = PrayerCalculator.getTimeZoneForOffset(state.selectedCity.timezone)
-            val cal = Calendar.getInstance(cityTz)
+            val nowMillis = System.currentTimeMillis()
+            val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, nowMillis)
+            val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
+            val cal = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
             val currentMonth = cal.get(Calendar.MONTH) + 1
             val currentYear = cal.get(Calendar.YEAR)
             val days = generateMonthlyTimes(currentYear, currentMonth)
@@ -892,21 +869,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun generateMonthlyTimes(year: Int, month: Int): List<DayPrayerTimes> {
         val state = _uiState.value
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.YEAR, year)
-        cal.set(Calendar.MONTH, month - 1)
-        cal.set(Calendar.DAY_OF_MONTH, 1)
+        val nowMillis = System.currentTimeMillis()
+        val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, nowMillis)
+        val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
+        val cal = Calendar.getInstance(cityTz).apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, month - 1)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
         val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
 
         val list = mutableListOf<DayPrayerTimes>()
         for (d in 1..maxDays) {
+            val dayAnchor = Calendar.getInstance(cityTz).apply {
+                set(year, month - 1, d, 12, 0, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val dayTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, dayAnchor)
             val t = PrayerCalculator.calculateTimes(
                 year = year,
                 month = month,
                 day = d,
                 lat = state.selectedCity.latitude,
                 lng = state.selectedCity.longitude,
-                timeZone = state.selectedCity.timezone,
+                timeZone = dayTz,
                 method = state.calculationMethod,
                 juristic = state.juristicMethod,
                 fajrOffset = prefs.getPrayerOffset("fajr"),
@@ -914,7 +900,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
                 asrOffset = prefs.getPrayerOffset("asr"),
                 maghribOffset = prefs.getPrayerOffset("maghrib"),
-                ishaOffset = prefs.getPrayerOffset("isha")
+                ishaOffset = prefs.getPrayerOffset("isha"),
+                nowMillis = nowMillis
             )
             list.add(t)
         }
@@ -923,7 +910,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectDayFromCalendar(day: Int, month: Int, year: Int) {
         val state = _uiState.value
-        val cityTz = PrayerCalculator.getTimeZoneForOffset(state.selectedCity.timezone)
+        val nowMillis = System.currentTimeMillis()
+        val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(state.selectedCity, nowMillis)
+        val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
 
         val target = Calendar.getInstance(cityTz).apply {
             set(Calendar.YEAR, year)
@@ -936,6 +925,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val nowDayStart = Calendar.getInstance(cityTz).apply {
+            timeInMillis = nowMillis
             set(Calendar.HOUR_OF_DAY, 12)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
@@ -943,14 +933,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val diffMillis = target.timeInMillis - nowDayStart.timeInMillis
-        val diffDays = (diffMillis / (1000 * 60 * 60 * 24)).toInt()
+        val diffDays = (diffMillis / 86_400_000.0).roundToInt()
 
         _uiState.update { it.copy(dayOffset = diffDays, showMonthlyImsakiahDialog = false) }
         recalculatePrayerTimes()
     }
 
     fun setPrayerOffset(prayerKey: String, minutes: Int) {
-        prefs.setPrayerOffset(prayerKey, minutes)
+        val clamped = minutes.coerceIn(-30, 30)
+        prefs.setPrayerOffset(prayerKey, clamped)
         val offsets = mapOf(
             "fajr" to prefs.getPrayerOffset("fajr"),
             "sunrise" to prefs.getPrayerOffset("sunrise"),
@@ -959,7 +950,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             "maghrib" to prefs.getPrayerOffset("maghrib"),
             "isha" to prefs.getPrayerOffset("isha")
         )
+        lastAlarmScheduleKey = ""
+        lastWidgetUpdateKey = ""
         _uiState.update { it.copy(prayerOffsets = offsets) }
+        recalculatePrayerTimes()
+    }
+
+    fun resetPrayerOffsets() {
+        listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha").forEach { key ->
+            prefs.setPrayerOffset(key, 0)
+        }
+        lastAlarmScheduleKey = ""
+        lastWidgetUpdateKey = ""
+        _uiState.update {
+            it.copy(
+                prayerOffsets = mapOf(
+                    "fajr" to 0,
+                    "sunrise" to 0,
+                    "dhuhr" to 0,
+                    "asr" to 0,
+                    "maghrib" to 0,
+                    "isha" to 0
+                )
+            )
+        }
         recalculatePrayerTimes()
     }
 

@@ -17,14 +17,26 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             // Reschedule after reboot or app update
             val prefs = PreferencesManager(context)
             val city = prefs.getSelectedCity()
-            val cal = java.util.Calendar.getInstance(PrayerCalculator.getTimeZoneForOffset(city.timezone))
-            val times = PrayerCalculator.calculateTimes(
-                cal.get(java.util.Calendar.YEAR),
-                cal.get(java.util.Calendar.MONTH) + 1,
-                cal.get(java.util.Calendar.DAY_OF_MONTH),
-                city.latitude,
-                city.longitude,
-                city.timezone
+            val nowMillis = System.currentTimeMillis()
+            val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(city, nowMillis)
+            val cal = java.util.Calendar.getInstance(PrayerCalculator.getTimeZoneForOffset(resolvedTz)).apply {
+                timeInMillis = nowMillis
+            }
+            val calcMethod = com.example.model.CalculationMethod.entries.getOrElse(prefs.calculationMethodIndex) {
+                com.example.model.CalculationMethod.MWL
+            }
+            val juristicMethod = com.example.model.JuristicMethod.entries.getOrElse(prefs.juristicMethodIndex) {
+                com.example.model.JuristicMethod.STANDARD
+            }
+            val times = com.example.data.OnlinePrayerSyncManager.resolveDayPrayerTimes(
+                prefs = prefs,
+                city = city,
+                year = cal.get(java.util.Calendar.YEAR),
+                month = cal.get(java.util.Calendar.MONTH) + 1,
+                day = cal.get(java.util.Calendar.DAY_OF_MONTH),
+                method = calcMethod,
+                juristic = juristicMethod,
+                nowMillis = nowMillis
             )
             val cityName = if (city.nameAr.isNotEmpty()) city.nameAr else city.name
             AdhanNotificationHelper.scheduleAllPrayers(context, times, cityName)

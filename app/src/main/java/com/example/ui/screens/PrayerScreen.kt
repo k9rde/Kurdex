@@ -138,7 +138,7 @@ fun PrayerScreen(
                     // GPS Locate Button & Online Sync Button & Hijri Badge in Glass Pill
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LiquidGlassCard(
-                            cornerRadius = 20.dp,
+                            cornerRadius = 24.dp,
                             onClick = {
                                 val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                                 val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -154,7 +154,7 @@ fun PrayerScreen(
                                 }
                             },
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .testTag("gps_locate_button")
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -178,10 +178,10 @@ fun PrayerScreen(
                         Spacer(modifier = Modifier.width(6.dp))
 
                         LiquidGlassCard(
-                            cornerRadius = 20.dp,
+                            cornerRadius = 24.dp,
                             onClick = { viewModel.syncPrayerTimesWithOnline() },
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(48.dp)
                                 .testTag("sync_online_button")
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

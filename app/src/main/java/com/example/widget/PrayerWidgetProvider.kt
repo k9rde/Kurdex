@@ -135,23 +135,18 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val calcMethod = CalculationMethod.values().getOrElse(prefs.calculationMethodIndex) { CalculationMethod.MWL }
             val juristic = JuristicMethod.values().getOrElse(prefs.juristicMethodIndex) { JuristicMethod.STANDARD }
 
-            val cityTz = PrayerCalculator.getTimeZoneForOffset(city.timezone)
+            val resolvedTz = PrayerCalculator.resolveCityTimeZoneOffset(city, nowMillis)
+            val cityTz = PrayerCalculator.getTimeZoneForOffset(resolvedTz)
             val cal = Calendar.getInstance(cityTz).apply { timeInMillis = nowMillis }
-            val times = PrayerCalculator.calculateTimes(
+            val times = com.example.data.OnlinePrayerSyncManager.resolveDayPrayerTimes(
+                prefs = prefs,
+                city = city,
                 year = cal.get(Calendar.YEAR),
                 month = cal.get(Calendar.MONTH) + 1,
                 day = cal.get(Calendar.DAY_OF_MONTH),
-                lat = city.latitude,
-                lng = city.longitude,
-                timeZone = city.timezone,
                 method = calcMethod,
                 juristic = juristic,
-                fajrOffset = prefs.getPrayerOffset("fajr"),
-                sunriseOffset = prefs.getPrayerOffset("sunrise"),
-                dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
-                asrOffset = prefs.getPrayerOffset("asr"),
-                maghribOffset = prefs.getPrayerOffset("maghrib"),
-                ishaOffset = prefs.getPrayerOffset("isha")
+                nowMillis = nowMillis
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_prayer_times)

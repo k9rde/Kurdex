@@ -29,7 +29,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_TOTAL_ALL_TIME_TASBIH = "total_all_time_tasbih"
         private const val KEY_AUTO_SYNC_ONLINE = "auto_sync_online"
         private const val KEY_LAST_SYNC_TIMESTAMP = "last_sync_timestamp"
-        private const val KEY_CACHED_ONLINE_TIMINGS = "cached_online_timings_"
+        private const val KEY_CACHED_ONLINE_TIMINGS = "cached_online_timings_v2_"
         private const val KEY_WATER_OPACITY = "water_opacity"
         private const val KEY_ADHAN_NOTIFICATION_ENABLED = "adhan_notification_enabled"
         private const val KEY_ADHAN_VOICE_ID = "adhan_voice_id"
@@ -273,8 +273,7 @@ class PreferencesManager(context: Context) {
             )
         }
         val defaultId = "iq_05" // Mosul, Iraq
-        val cityId = prefs.getString(KEY_CITY_ID, defaultId)
-        val resolvedId = if (cityId == null || cityId == "sa_01") defaultId else cityId
+        val resolvedId = prefs.getString(KEY_CITY_ID, defaultId) ?: defaultId
         return CityData.allCities.find { it.id == resolvedId } ?: CityData.defaultCity
     }
 
@@ -309,8 +308,8 @@ class PreferencesManager(context: Context) {
     var calculationMethodIndex: Int
         get() {
             val v = prefs.getInt(KEY_CALC_METHOD, -1)
-            // If unset or left on old default (0 - Makkah), default to 2 (Muslim World League - standard for Iraq/Mosul)
-            return if (v <= 0) 2 else v
+            // Only default to MWL (2) when unset (-1); preserve explicit selection of Makkah (0) and Egypt (1)
+            return if (v < 0) 2 else v
         }
         set(value) = prefs.edit().putInt(KEY_CALC_METHOD, value).apply()
 

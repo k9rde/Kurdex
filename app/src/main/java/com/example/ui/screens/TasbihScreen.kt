@@ -221,7 +221,8 @@ fun TasbihScreen(
                     .clickable { showDhikrListSheet = true }
                     .testTag("active_dhikr_card"),
                 shape = RoundedCornerShape(22.dp),
-                color = Color.Transparent
+                color = Color.Transparent,
+                contentColor = Color.White
             ) {
                 Row(
                     modifier = Modifier
@@ -382,6 +383,7 @@ fun TasbihScreen(
                         .testTag("tasbih_tap_button"),
                     shape = CircleShape,
                     color = Color.Transparent,
+                    contentColor = Color.White,
                     border = BorderStroke(
                         width = 2.5.dp,
                         brush = Brush.radialGradient(
@@ -440,7 +442,8 @@ fun TasbihScreen(
                     .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                     .testTag("shared_dhikr_challenge_card"),
                 shape = RoundedCornerShape(22.dp),
-                color = Color.Transparent
+                color = Color.Transparent,
+                contentColor = Color.White
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(

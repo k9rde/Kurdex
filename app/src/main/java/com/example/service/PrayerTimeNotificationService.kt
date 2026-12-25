@@ -325,12 +325,14 @@ class PrayerTimeNotificationService : Service() {
             val tzHours: Double
             val locationLabel: String
 
+            val useSavedCityCache: Boolean
             if (liveLocation != null) {
                 lat = liveLocation.latitude
                 lng = liveLocation.longitude
                 tzHours = TimeZone.getDefault().getOffset(nowMillis) / 3_600_000.0
                 val movedSignificantly = abs(lat - savedCity.latitude) > 0.08 ||
                     abs(lng - savedCity.longitude) > 0.08
+                useSavedCityCache = !movedSignificantly
                 locationLabel = if (!movedSignificantly) {
                     savedCity.nameAr.ifEmpty { savedCity.name }
                 } else {
@@ -339,7 +341,8 @@ class PrayerTimeNotificationService : Service() {
             } else {
                 lat = savedCity.latitude
                 lng = savedCity.longitude
-                tzHours = savedCity.timezone
+                tzHours = PrayerCalculator.resolveCityTimeZoneOffset(savedCity, nowMillis)
+                useSavedCityCache = true
                 locationLabel = savedCity.nameAr.ifEmpty { savedCity.name }
             }
 
@@ -353,22 +356,36 @@ class PrayerTimeNotificationService : Service() {
                 JuristicMethod.STANDARD
             }
 
-            val times = PrayerCalculator.calculateTimes(
-                year = cal.get(Calendar.YEAR),
-                month = cal.get(Calendar.MONTH) + 1,
-                day = cal.get(Calendar.DAY_OF_MONTH),
-                lat = lat,
-                lng = lng,
-                timeZone = tzHours,
-                method = calcMethod,
-                juristic = juristicMethod,
-                fajrOffset = prefs.getPrayerOffset("fajr"),
-                sunriseOffset = prefs.getPrayerOffset("sunrise"),
-                dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
-                asrOffset = prefs.getPrayerOffset("asr"),
-                maghribOffset = prefs.getPrayerOffset("maghrib"),
-                ishaOffset = prefs.getPrayerOffset("isha")
-            )
+            val times = if (useSavedCityCache) {
+                com.example.data.OnlinePrayerSyncManager.resolveDayPrayerTimes(
+                    prefs = prefs,
+                    city = savedCity,
+                    year = cal.get(Calendar.YEAR),
+                    month = cal.get(Calendar.MONTH) + 1,
+                    day = cal.get(Calendar.DAY_OF_MONTH),
+                    method = calcMethod,
+                    juristic = juristicMethod,
+                    nowMillis = nowMillis
+                )
+            } else {
+                PrayerCalculator.calculateTimes(
+                    year = cal.get(Calendar.YEAR),
+                    month = cal.get(Calendar.MONTH) + 1,
+                    day = cal.get(Calendar.DAY_OF_MONTH),
+                    lat = lat,
+                    lng = lng,
+                    timeZone = tzHours,
+                    method = calcMethod,
+                    juristic = juristicMethod,
+                    fajrOffset = prefs.getPrayerOffset("fajr"),
+                    sunriseOffset = prefs.getPrayerOffset("sunrise"),
+                    dhuhrOffset = prefs.getPrayerOffset("dhuhr"),
+                    asrOffset = prefs.getPrayerOffset("asr"),
+                    maghribOffset = prefs.getPrayerOffset("maghrib"),
+                    ishaOffset = prefs.getPrayerOffset("isha"),
+                    nowMillis = nowMillis
+                )
+            }
 
             return ResolvedPrayerContext(
                 locationLabel = locationLabel,

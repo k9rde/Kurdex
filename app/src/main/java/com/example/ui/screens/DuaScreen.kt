@@ -706,7 +706,8 @@ fun DuaCard(
             .border(1.dp, glassBorder, RoundedCornerShape(22.dp))
             .testTag("dua_card_${dua.id}"),
         shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent
+        color = Color.Transparent,
+        contentColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -981,7 +982,8 @@ fun InteractiveAdhkarDeckView(
                         .clickable { onIncrementItem(item.id, item.targetCount) }
                         .testTag("adhkar_card_${item.id}"),
                     shape = RoundedCornerShape(22.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = Color.White
                 ) {
                     Column(
                         modifier = Modifier

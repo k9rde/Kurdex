@@ -220,8 +220,73 @@ class ExampleUnitTest {
         // Check Mosul Iraq Qibla angle roughly south (~190 degrees)
         val qiblaMosul = PrayerCalculator.getQiblaAngle(36.3489, 43.1577)
         assertTrue("Mosul Qibla should point South/Southwest (~190 deg), got $qiblaMosul", qiblaMosul in 180.0..200.0)
-        assertEquals(16, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
-        assertEquals("1.4.12", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
+        assertEquals(17, com.example.util.AppUpdateChecker.CURRENT_VERSION_CODE)
+        assertEquals("1.4.13", com.example.util.AppUpdateChecker.CURRENT_VERSION_NAME)
+    }
+
+    @Test
+    fun testMosulPrayerAccuracyEquinoxOffsetsAndHijri() {
+        // Mosul 2026-12-24 MWL (matches AlAdhan API exact minutes)
+        val winter = PrayerCalculator.calculateTimes(
+            year = 2026,
+            month = 12,
+            day = 24,
+            lat = 36.34,
+            lng = 43.13,
+            timeZone = 3.0,
+            method = CalculationMethod.MWL,
+            juristic = JuristicMethod.STANDARD
+        )
+        assertEquals("05:44 ص", winter.fajr)
+        assertEquals("07:16 ص", winter.sunrise)
+        assertEquals("12:07 م", winter.dhuhr)
+        assertEquals("02:40 م", winter.asr)
+        assertEquals("04:58 م", winter.maghrib)
+        assertEquals("06:25 م", winter.isha)
+
+        // Manual +5 min Dhuhr Iraq mosque precaution offset
+        val winterWithOffset = PrayerCalculator.calculateTimes(
+            year = 2026,
+            month = 12,
+            day = 24,
+            lat = 36.34,
+            lng = 43.13,
+            timeZone = 3.0,
+            method = CalculationMethod.MWL,
+            juristic = JuristicMethod.STANDARD,
+            dhuhrOffset = 5
+        )
+        assertEquals("12:12 م", winterWithOffset.dhuhr)
+
+        // Mosul 2026-03-21 Equinox (regression test for old Equation of Time 24h wrap bug)
+        val equinox = PrayerCalculator.calculateTimes(
+            year = 2026,
+            month = 3,
+            day = 21,
+            lat = 36.34,
+            lng = 43.13,
+            timeZone = 3.0,
+            method = CalculationMethod.MWL,
+            juristic = JuristicMethod.STANDARD
+        )
+        assertEquals("04:44 ص", equinox.fajr)
+        assertEquals("06:10 ص", equinox.sunrise)
+        assertEquals("12:15 م", equinox.dhuhr)
+        assertEquals("03:42 م", equinox.asr)
+        assertEquals("06:20 م", equinox.maghrib)
+        assertEquals("07:41 م", equinox.isha)
+
+        // Time parsing & offset helpers
+        assertEquals(Pair(12, 7), PrayerCalculator.parseTimeToHourMinute("12:07 م"))
+        assertEquals(Pair(0, 5), PrayerCalculator.parseTimeToHourMinute("12:05 ص"))
+        assertEquals(Pair(12, 12), PrayerCalculator.applyMinuteOffset("12:07", 5))
+        assertEquals(Pair(23, 55), PrayerCalculator.applyMinuteOffset("00:05", -10))
+
+        // Hijri date accuracy (no off-by-1 truncation)
+        val hijri = PrayerCalculator.getHijriDate(2026, 12, 24)
+        assertTrue("Expected 1448 هـ in $hijri", hijri.contains("1448 هـ"))
+        assertTrue("Expected رجب in $hijri", hijri.contains("رجب"))
+        assertTrue("Expected 14 رجب in $hijri", hijri.startsWith("14 "))
     }
 
     @Test

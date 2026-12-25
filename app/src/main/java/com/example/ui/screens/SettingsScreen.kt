@@ -88,7 +88,7 @@ fun SettingsScreen(
         Glassmorphism.dynamicGlassBorder(uiState.waterOpacity)
     }
     val cardTextPrimary = Color.White
-    val cardTextSecondary = Color(0xB8E2E8F0)
+    val cardTextSecondary = Color(0xD8E2E8F0)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -131,7 +131,8 @@ fun SettingsScreen(
                         .background(glassBrush)
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -146,7 +147,7 @@ fun SettingsScreen(
                                 Icon(
                                     imageVector = Icons.Default.CloudSync,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = GoldLight,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.width(14.dp))
@@ -154,12 +155,13 @@ fun SettingsScreen(
                                     Text(
                                         text = "تحديث وتصحيح الآن عبر الإنترنت",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cardTextPrimary
                                     )
                                     Text(
                                         text = if (uiState.lastSyncFormatted.isNotEmpty()) "آخر مزامنة وتصحيح: اليوم ${uiState.lastSyncFormatted}" else "يقوم بضبط التوقيت آلياً بناءً على الشهر والدولة",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = cardTextSecondary
                                     )
                                 }
                             }
@@ -196,12 +198,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "تحديث تلقائي عند توفر الإنترنت",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "تصحيح وضبط الأوقات تلقائياً بمجرد اتصال الجهاز بالشبكة",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                             Switch(
@@ -229,7 +232,8 @@ fun SettingsScreen(
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("adhan_notification_card"),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -243,13 +247,13 @@ fun SettingsScreen(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (uiState.isAdhanNotificationEnabled) EmeraldContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    color = if (uiState.isAdhanNotificationEnabled) EmeraldContainer else Color(0x33FFFFFF),
                                     modifier = Modifier.size(42.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (uiState.isAdhanNotificationEnabled) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff,
                                         contentDescription = null,
-                                        tint = if (uiState.isAdhanNotificationEnabled) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = if (uiState.isAdhanNotificationEnabled) EmeraldPrimary else cardTextSecondary,
                                         modifier = Modifier.padding(10.dp).size(22.dp)
                                     )
                                 }
@@ -258,12 +262,13 @@ fun SettingsScreen(
                                     Text(
                                         text = "إشعار الأذان على الهاتف",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardTextPrimary
                                     )
                                     Text(
                                         text = "إشعار يقول: الله أكبر الله أكبر بصوت الإمام المفضل عند كل صلاة",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = cardTextSecondary
                                     )
                                 }
                             }
@@ -333,12 +338,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "تنبيه الاستعداد قبل الأذان بـ 10 دقائق",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "تذكير لطيف للوضوء والاستعداد قبل دخول وقت الصلاة",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                             Switch(
@@ -354,7 +360,7 @@ fun SettingsScreen(
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // 1-Hour Post-Prayer Follow-Up Reminder Switch ("هل صليت؟")
@@ -367,12 +373,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "تذكير «هل صليت؟» بعد الأذان بساعة",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "يسألك بعد كل صلاة بساعة مع زرّي (نعم، صليت / لا، الآن سوف أُصلي)",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                             Switch(
@@ -388,7 +395,7 @@ fun SettingsScreen(
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Live Ongoing Countdown Notification Switch
@@ -401,12 +408,13 @@ fun SettingsScreen(
                                 Text(
                                     text = "إشعار العد التنازلي الدائم في لوحة الإشعارات",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
                                 )
                                 Text(
                                     text = "يعرض الصلاة القادمة والوقت المتبقي في لوحة الإشعارات (اختياري — تعطيله يخفي الإشعار الدائم مع بقاء الأذان يعمل)",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = cardTextSecondary
                                 )
                             }
                             Switch(
@@ -435,7 +443,8 @@ fun SettingsScreen(
                             .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                             .testTag("imams_voices_selection_card"),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.Transparent
+                        color = Color.Transparent,
+                        contentColor = cardTextPrimary
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -448,12 +457,12 @@ fun SettingsScreen(
                                         text = "اختر صوت الإمام للأذان",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = cardTextPrimary
                                     )
                                     Text(
                                         text = "المقاطع مسجلة حصرياً لافتتاحية الأذان (الله أكبر الله أكبر)",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = cardTextSecondary
                                     )
                                 }
                                 Surface(
@@ -506,19 +515,19 @@ fun SettingsScreen(
                                                     text = voice.nameAr,
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                                    color = if (isSelected) GoldAccent else MaterialTheme.colorScheme.onSurface,
+                                                    color = if (isSelected) GoldLight else cardTextPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f, fill = false)
                                                 )
                                                 Surface(
                                                     shape = RoundedCornerShape(6.dp),
-                                                    color = if (isSelected) GoldAccent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                                    color = if (isSelected) GoldAccent.copy(alpha = 0.22f) else Color(0x28FFFFFF)
                                                 ) {
                                                     Text(
                                                         text = voice.placeAr,
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = if (isSelected) GoldLight else MaterialTheme.colorScheme.primary,
+                                                        color = if (isSelected) GoldLight else Color(0xFFE2E8F0),
                                                         fontWeight = FontWeight.SemiBold,
                                                         maxLines = 1,
                                                         softWrap = false,
@@ -530,7 +539,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = voice.descriptionAr,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = cardTextSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -541,20 +550,19 @@ fun SettingsScreen(
                                         // Play / Stop Preview Button
                                         IconButton(
                                             onClick = { viewModel.previewAdhanVoice(voice) },
-                                            modifier = Modifier
-                                                .size(42.dp)
-                                                .testTag("preview_voice_${voice.id}")
+                                            modifier = Modifier.testTag("preview_voice_${voice.id}")
                                         ) {
                                             Surface(
                                                 shape = CircleShape,
-                                                color = if (isPreviewing) GoldAccent else MaterialTheme.colorScheme.primaryContainer,
-                                                modifier = Modifier.fillMaxSize()
+                                                color = if (isPreviewing) GoldAccent else EmeraldDark,
+                                                border = BorderStroke(1.dp, if (isPreviewing) GoldLight else GoldAccent.copy(alpha = 0.5f)),
+                                                modifier = Modifier.size(38.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = if (isPreviewing) Icons.Default.Stop else Icons.Default.PlayArrow,
                                                     contentDescription = "استماع لتكبيرات ${voice.nameAr}",
-                                                    tint = if (isPreviewing) Color.Black else MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.padding(9.dp)
+                                                    tint = if (isPreviewing) Color.Black else GoldLight,
+                                                    modifier = Modifier.padding(8.dp)
                                                 )
                                             }
                                         }
@@ -777,6 +785,209 @@ fun SettingsScreen(
                 }
             }
 
+            // Manual Per-Prayer Minute Offset Adjustments (± minutes)
+            item {
+                val offsetItems = listOf(
+                    "fajr" to "الفجر",
+                    "sunrise" to "الشروق",
+                    "dhuhr" to "الظهر",
+                    "asr" to "العصر",
+                    "maghrib" to "المغرب",
+                    "isha" to "العشاء"
+                )
+                val hasAnyOffset = offsetItems.any { (key, _) -> (uiState.prayerOffsets[key] ?: 0) != 0 }
+                val dhuhrOffset = uiState.prayerOffsets["dhuhr"] ?: 0
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(glassBrush)
+                        .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
+                        .testTag("settings_prayer_offsets_card"),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = null,
+                                tint = GoldLight,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "تعديل الدقائق يدوياً (±)",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = cardTextPrimary
+                                )
+                                Text(
+                                    text = "لمطابقة أوقات مسجد منطقتك أو احتياط الظهر (+5 د)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cardTextSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (dhuhrOffset == 5) Color(0x4038BDF8) else Color(0x22FFFFFF),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (dhuhrOffset == 5) Color(0xFF38BDF8) else Color(0x33FFFFFF)
+                                ),
+                                onClick = { viewModel.setPrayerOffset("dhuhr", 5) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("offset_preset_iraq_dhuhr")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "احتياط الظهر (+5 د)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (dhuhrOffset == 5) Color(0xFF7DD3FC) else Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (hasAnyOffset) Color(0x2EF59E0B) else Color(0x14FFFFFF),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (hasAnyOffset) Color(0x99FBBF24) else Color(0x26FFFFFF)
+                                ),
+                                enabled = hasAnyOffset,
+                                onClick = { viewModel.resetPrayerOffsets() },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("offset_reset_all_button")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "إعادة الكل (0)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (hasAnyOffset) GoldLight else Color(0x88FFFFFF),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        offsetItems.forEachIndexed { index, (key, label) ->
+                            val currentOffset = uiState.prayerOffsets[key] ?: 0
+                            val offsetText = when {
+                                currentOffset > 0 -> "+$currentOffset د"
+                                currentOffset < 0 -> "$currentOffset د"
+                                else -> "0 د"
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardTextPrimary
+                                )
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { viewModel.setPrayerOffset(key, currentOffset - 1) },
+                                        modifier = Modifier.testTag("offset_minus_$key")
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color(0x26FFFFFF),
+                                            border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Remove,
+                                                    contentDescription = "إنقاص دقيقة لصلاة $label",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier = Modifier.widthIn(min = 56.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = offsetText,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (currentOffset != 0) GoldLight else cardTextSecondary
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = { viewModel.setPrayerOffset(key, currentOffset + 1) },
+                                        modifier = Modifier.testTag("offset_plus_$key")
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color(0x3038BDF8),
+                                            border = BorderStroke(1.dp, Color(0x667DD3FC)),
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Add,
+                                                    contentDescription = "زيادة دقيقة لصلاة $label",
+                                                    tint = Color(0xFF7DD3FC),
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (index < offsetItems.lastIndex) {
+                                HorizontalDivider(
+                                    color = Color(0x1FFFFFFF),
+                                    thickness = 0.5.dp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Water Glass Design Frosted Blur & Opacity Section (0% to 100%)
             item {
                 SettingsSectionHeader(title = "طمس وشفافية التصميم المائي (iOS Liquid Glass)")
@@ -791,7 +1002,8 @@ fun SettingsScreen(
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("settings_water_blur_card"),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(
@@ -822,12 +1034,13 @@ fun SettingsScreen(
                                     Text(
                                         text = "درجة طمس وضبابية الزجاج المائي",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardTextPrimary
                                     )
                                     Text(
                                         text = "يتحكم في كثافة الطمس والضبابية للواجهة والبطاقات مع بقاء الخلفية واضحة",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = cardTextSecondary
                                     )
                                 }
                             }
@@ -835,14 +1048,15 @@ fun SettingsScreen(
                             // Percentage Pill Badge
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
+                                color = EmeraldDark,
+                                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.55f)),
                                 modifier = Modifier.padding(start = 8.dp)
                             ) {
                                 Text(
                                     text = "${(uiState.waterOpacity * 100).toInt()}%",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = GoldLight,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
@@ -857,8 +1071,8 @@ fun SettingsScreen(
                             valueRange = 0.0f..1.0f,
                             colors = SliderDefaults.colors(
                                 thumbColor = GoldAccent,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                activeTrackColor = GoldAccent,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -873,12 +1087,12 @@ fun SettingsScreen(
                             Text(
                                 text = "0% شفافية كاملة (بدون طمس)",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = cardTextSecondary
                             )
                             Text(
                                 text = "100% أقصى طمس وضبابية مائية",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = cardTextSecondary
                             )
                         }
 
@@ -958,7 +1172,8 @@ fun SettingsScreen(
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("settings_wallpaper_card"),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(
@@ -1028,7 +1243,8 @@ fun SettingsScreen(
                         .background(glassBrush)
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Row(
                         modifier = Modifier
@@ -1078,7 +1294,8 @@ fun SettingsScreen(
                         .background(glassBrush)
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Row(
                         modifier = Modifier
@@ -1132,7 +1349,8 @@ fun SettingsScreen(
                         .background(glassBrush)
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1176,7 +1394,8 @@ fun SettingsScreen(
                         .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
                         .testTag("app_update_settings_card"),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -1216,12 +1435,12 @@ fun SettingsScreen(
                                         text = "صلاتي وأذكاري",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = cardTextPrimary
                                     )
                                     Text(
                                         text = "الإصدار المثبت: v${uiState.updateInfo.currentVersionName}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = cardTextSecondary
                                     )
                                 }
                             }
@@ -1313,7 +1532,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "$emoji $text",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            color = cardTextPrimary,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1563,7 +1782,8 @@ fun SettingsScreen(
                         )
                         .testTag("developer_contact_bottom_card"),
                     shape = RoundedCornerShape(24.dp),
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    contentColor = cardTextPrimary
                 ) {
                     Column(
                         modifier = Modifier
@@ -1650,7 +1870,10 @@ fun SettingsScreen(
         if (showCalcMethodDialog) {
             AlertDialog(
                 onDismissRequest = { showCalcMethodDialog = false },
-                title = { Text("اختر طريقة الحساب") },
+                containerColor = DarkSurface,
+                titleContentColor = Color.White,
+                textContentColor = Color.White,
+                title = { Text("اختر طريقة الحساب", color = Color.White, fontWeight = FontWeight.Bold) },
                 text = {
                     Column {
                         CalculationMethod.values().forEach { method ->
@@ -1676,12 +1899,13 @@ fun SettingsScreen(
                                     Text(
                                         text = method.titleAr,
                                         style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White,
                                         fontWeight = if (uiState.calculationMethod == method) FontWeight.Bold else FontWeight.Normal
                                     )
                                     Text(
                                         text = "زاوية الفجر: ${method.fajrAngle}° • زاوية العشاء: ${method.ishaAngle}°",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = Color(0xD8E2E8F0)
                                     )
                                 }
                             }
@@ -1690,7 +1914,7 @@ fun SettingsScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showCalcMethodDialog = false }) {
-                        Text("إغلاق")
+                        Text("إغلاق", color = GoldLight, fontWeight = FontWeight.Bold)
                     }
                 }
             )
@@ -1700,7 +1924,10 @@ fun SettingsScreen(
         if (showJuristicDialog) {
             AlertDialog(
                 onDismissRequest = { showJuristicDialog = false },
-                title = { Text("مذهب وقت صلاة العصر") },
+                containerColor = DarkSurface,
+                titleContentColor = Color.White,
+                textContentColor = Color.White,
+                title = { Text("مذهب وقت صلاة العصر", color = Color.White, fontWeight = FontWeight.Bold) },
                 text = {
                     Column {
                         JuristicMethod.values().forEach { juristic ->
@@ -1725,6 +1952,7 @@ fun SettingsScreen(
                                 Text(
                                     text = juristic.titleAr,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White,
                                     fontWeight = if (uiState.juristicMethod == juristic) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
@@ -1733,7 +1961,7 @@ fun SettingsScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showJuristicDialog = false }) {
-                        Text("إغلاق")
+                        Text("إغلاق", color = GoldLight, fontWeight = FontWeight.Bold)
                     }
                 }
             )
@@ -1747,7 +1975,7 @@ fun SettingsSectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+        color = GoldLight,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
     )
 }

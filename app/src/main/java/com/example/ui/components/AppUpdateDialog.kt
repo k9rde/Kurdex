@@ -112,8 +112,6 @@ fun AppUpdateDialog(
                                     onClick = onDismiss,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(6.dp)
-                                        .size(34.dp)
                                         .testTag("update_dialog_close_button")
                                 ) {
                                     Icon(

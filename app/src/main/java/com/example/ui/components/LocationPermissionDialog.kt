@@ -58,6 +58,7 @@ fun LocationPermissionDialog(
                 .border(width = 1.5.dp, brush = glassBorder, shape = RoundedCornerShape(28.dp))
                 .testTag("location_permission_dialog"),
             color = Color.Transparent,
+            contentColor = Color.White,
             tonalElevation = 10.dp
         ) {
             Column(

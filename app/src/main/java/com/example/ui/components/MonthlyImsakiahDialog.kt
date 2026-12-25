@@ -84,6 +84,7 @@ fun MonthlyImsakiahDialog(
                 .border(1.2.dp, glassBorder, RoundedCornerShape(26.dp))
                 .testTag("monthly_imsakiah_dialog"),
             color = Color.Transparent,
+            contentColor = Color.White,
             tonalElevation = 0.dp
         ) {
             Column(
