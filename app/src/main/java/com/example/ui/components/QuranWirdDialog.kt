@@ -45,11 +45,14 @@ import java.util.Calendar
 @Composable
 fun QuranWirdDialog(
     lastReadSurahId: String,
+    lastReadPage: Int = 1,
+    lastReadAyah: Int = 1,
     fontSizeSp: Float,
     isTodayWirdCompleted: Boolean,
     totalWirdsCount: Int,
     cityAndDateLabel: String,
     onSelectSurahBookmark: (String) -> Unit,
+    onSavePageAndAyah: (page: Int, ayah: Int) -> Unit = { _, _ -> },
     onAdjustFontSize: (Float) -> Unit,
     onToggleWirdCompleted: () -> Unit,
     onDismiss: () -> Unit
@@ -246,20 +249,19 @@ fun QuranWirdDialog(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0x1EFFFFFF))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "حجم الخط:",
+                            text = "الخط:",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xCCFFFFFF)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
                         FilledTonalIconButton(
                             onClick = { onAdjustFontSize(-2f) },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.testTag("quran_font_minus")
                         ) {
                             Text("A-", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
@@ -267,12 +269,11 @@ fun QuranWirdDialog(
                             text = "${fontSizeSp.toInt()}",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = GoldLight,
-                            modifier = Modifier.padding(horizontal = 8.dp)
+                            color = GoldLight
                         )
                         FilledTonalIconButton(
                             onClick = { onAdjustFontSize(2f) },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.testTag("quran_font_plus")
                         ) {
                             Text("A+", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
@@ -281,6 +282,7 @@ fun QuranWirdDialog(
                     val isCurrentBookmarked = selectedSurahId == lastReadSurahId
                     TextButton(
                         onClick = { onSelectSurahBookmark(currentSurah.id) },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Icon(
@@ -291,10 +293,74 @@ fun QuranWirdDialog(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (isCurrentBookmarked) "محفوظ كآخر موضع" else "حفظ علامة القراءة",
+                            text = if (isCurrentBookmarked) "محفوظة" else "حفظ السورة",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isCurrentBookmarked) GoldLight else Color.White
                         )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Saved Mushaf Page & Ayah Bookmark Bar
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0x20D4AF37),
+                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("quran_page_ayah_bookmark_bar")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("صفحة", fontSize = 11.sp, color = Color(0xD8E2E8F0))
+                            IconButton(
+                                onClick = { onSavePageAndAyah(lastReadPage - 1, lastReadAyah) },
+                                modifier = Modifier.testTag("bookmark_page_minus")
+                            ) {
+                                Icon(Icons.Default.Remove, contentDescription = "إنقاص رقم الصفحة", tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                            Text(
+                                text = "$lastReadPage",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = GoldLight,
+                                fontSize = 14.sp
+                            )
+                            IconButton(
+                                onClick = { onSavePageAndAyah(lastReadPage + 1, lastReadAyah) },
+                                modifier = Modifier.testTag("bookmark_page_plus")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "زيادة رقم الصفحة", tint = GoldLight, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("آية", fontSize = 11.sp, color = Color(0xD8E2E8F0))
+                            IconButton(
+                                onClick = { onSavePageAndAyah(lastReadPage, lastReadAyah - 1) },
+                                modifier = Modifier.testTag("bookmark_ayah_minus")
+                            ) {
+                                Icon(Icons.Default.Remove, contentDescription = "إنقاص رقم الآية", tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                            Text(
+                                text = "$lastReadAyah",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = EmeraldLight,
+                                fontSize = 14.sp
+                            )
+                            IconButton(
+                                onClick = { onSavePageAndAyah(lastReadPage, lastReadAyah + 1) },
+                                modifier = Modifier.testTag("bookmark_ayah_plus")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "زيادة رقم الآية", tint = EmeraldLight, modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
                 }
 

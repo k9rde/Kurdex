@@ -414,6 +414,194 @@ object ShareCardGenerator {
         }
     }
 
+    fun shareImsakiahCard(
+        context: Context,
+        cityName: String,
+        monthTitle: String,
+        year: Int,
+        daysList: List<com.example.model.DayPrayerTimes>
+    ) {
+        try {
+            val bitmap = renderImsakiahBitmap(context, cityName, monthTitle, year, daysList)
+            val cacheDir = File(context.cacheDir, "shared_cards").apply { mkdirs() }
+            cacheDir.listFiles()?.forEach { oldFile ->
+                if (oldFile.isFile) oldFile.delete()
+            }
+            val outFile = File(cacheDir, "salati_imsakiah_${System.currentTimeMillis()}.png")
+            FileOutputStream(outFile).use { fos ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                fos.flush()
+            }
+            bitmap.recycle()
+
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.provider",
+                outFile
+            )
+            val shareIntent = createPureImageShareIntent(uri)
+            val chooser = Intent.createChooser(shareIntent, "مشاركة الإمساكية كصورة").apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (context !is Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(chooser)
+        } catch (_: Exception) {
+            val summary = buildString {
+                append("إمساكية $monthTitle $year - $cityName\n\n")
+                daysList.take(31).forEachIndexed { idx, d ->
+                    append("${idx + 1}: فجر ${d.fajr} | مغرب ${d.maghrib}\n")
+                }
+                append("\n(تطبيق صلاتي وأذكاري)")
+            }
+            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, summary)
+            }
+            val chooser = Intent.createChooser(fallbackIntent, "مشاركة الإمساكية").apply {
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+        }
+    }
+
+    private fun renderImsakiahBitmap(
+        context: Context,
+        cityName: String,
+        monthTitle: String,
+        year: Int,
+        daysList: List<com.example.model.DayPrayerTimes>
+    ): Bitmap {
+        val width = 1080
+        val height = 1920
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val uiFont = loadTypefaceSafe(context, R.font.cairo, Typeface.create(Typeface.DEFAULT, Typeface.BOLD))
+
+        // Background
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, width.toFloat(), height.toFloat(),
+                intArrayOf(0xFF03110C.toInt(), 0xFF0B2F22.toInt(), 0xFF04150E.toInt()),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
+
+        // Outer border
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            color = 0x99D4AF37.toInt()
+        }
+        canvas.drawRoundRect(RectF(28f, 28f, width - 28f, height - 28f), 40f, 40f, borderPaint)
+
+        // Header app icon
+        loadAppIconBitmap(context)?.let { icon ->
+            val iconSize = 108
+            val scaled = Bitmap.createScaledBitmap(icon, iconSize, iconSize, true)
+            val cx = width / 2f
+            val cy = 112f
+            val clipPath = Path().apply { addCircle(cx, cy, iconSize / 2f, Path.Direction.CW) }
+            canvas.save()
+            canvas.clipPath(clipPath)
+            canvas.drawBitmap(scaled, cx - iconSize / 2f, cy - iconSize / 2f, null)
+            canvas.restore()
+            canvas.drawCircle(cx, cy, iconSize / 2f + 2f, borderPaint)
+            if (scaled != icon) scaled.recycle()
+        }
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFCE588.toInt()
+            textSize = 46f
+            typeface = uiFont
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("إمساكية $monthTitle", width / 2f, 224f, titlePaint)
+
+        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xE6FFFFFF.toInt()
+            textSize = 28f
+            typeface = uiFont
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("$cityName • $year م", width / 2f, 270f, subtitlePaint)
+
+        // Table container
+        val tableLeft = 46f
+        val tableRight = width - 46f
+        val tableTop = 308f
+        val rowCount = daysList.size.coerceAtMost(31)
+        val headerHeight = 62f
+        val availableHeight = 1480f
+        val rowHeight = if (rowCount > 0) ((availableHeight - headerHeight) / rowCount.toFloat()).coerceAtMost(48f) else 44f
+
+        val colWidths = floatArrayOf(112f, 150f, 144f, 144f, 144f, 150f, 144f)
+        val headers = arrayOf("اليوم", "الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
+        // Draw RTL: index 0 (اليوم) on rightmost column
+        val colCenters = FloatArray(7)
+        var cursorRight = tableRight
+        for (i in 0 until 7) {
+            colCenters[i] = cursorRight - colWidths[i] / 2f
+            cursorRight -= colWidths[i]
+        }
+
+        val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55D4AF37 }
+        canvas.drawRoundRect(RectF(tableLeft, tableTop, tableRight, tableTop + headerHeight), 18f, 18f, headerBg)
+
+        val headerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFCE588.toInt()
+            textSize = 24f
+            typeface = uiFont
+            textAlign = Paint.Align.CENTER
+        }
+        for (i in headers.indices) {
+            canvas.drawText(headers[i], colCenters[i], tableTop + 40f, headerTextPaint)
+        }
+
+        val rowBgEven = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22FFFFFF }
+        val rowBgOdd = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x10FFFFFF }
+        val cellText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 22f
+            typeface = Typeface.create(uiFont, Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        val cellGold = Paint(cellText).apply {
+            color = 0xFFFCE588.toInt()
+            typeface = uiFont
+        }
+
+        fun stripAmPm(s: String): String = s.replace(" ص", "").replace(" م", "").replace("ص", "").replace("م", "").trim()
+
+        var yTop = tableTop + headerHeight + 6f
+        for (d in 0 until rowCount) {
+            val item = daysList[d]
+            val rect = RectF(tableLeft, yTop, tableRight, yTop + rowHeight - 3f)
+            canvas.drawRoundRect(rect, 10f, 10f, if (d % 2 == 0) rowBgEven else rowBgOdd)
+            val baseY = yTop + rowHeight * 0.64f
+            canvas.drawText("${d + 1}", colCenters[0], baseY, cellGold)
+            canvas.drawText(stripAmPm(item.fajr), colCenters[1], baseY, cellText)
+            canvas.drawText(stripAmPm(item.sunrise), colCenters[2], baseY, cellText)
+            canvas.drawText(stripAmPm(item.dhuhr), colCenters[3], baseY, cellText)
+            canvas.drawText(stripAmPm(item.asr), colCenters[4], baseY, cellText)
+            canvas.drawText(stripAmPm(item.maghrib), colCenters[5], baseY, cellGold)
+            canvas.drawText(stripAmPm(item.isha), colCenters[6], baseY, cellText)
+            yTop += rowHeight
+        }
+
+        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xCCF3E5AB.toInt()
+            textSize = 24f
+            typeface = uiFont
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("تطبيق صلاتي وأذكاري  •  تقويم فلكي دقيق", width / 2f, height - 66f, footerPaint)
+        return bitmap
+    }
+
     internal fun loadAppIconBitmap(context: Context): Bitmap? {
         return try {
             BitmapFactory.decodeResource(context.resources, R.drawable.ic_prayer_man)

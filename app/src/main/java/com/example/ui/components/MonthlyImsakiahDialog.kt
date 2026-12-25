@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +40,7 @@ import com.example.ui.theme.Glassmorphism
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.GoldLight
 import com.example.ui.theme.LocalWaterOpacity
+import com.example.util.ShareCardGenerator
 
 val ARABIC_MONTHS = listOf(
     "1. كانون الثاني (يناير)",
@@ -66,6 +69,7 @@ fun MonthlyImsakiahDialog(
     onDaySelected: (dayNumber: Int, monthNumber: Int, yearNumber: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val waterOpacity = LocalWaterOpacity.current
     val glassBrush = remember(waterOpacity) { Glassmorphism.dynamicGlassCardGradient(waterOpacity) }
     val glassBorder = remember(waterOpacity) { Glassmorphism.dynamicGlassBorder(waterOpacity) }
@@ -253,7 +257,44 @@ fun MonthlyImsakiahDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Bottom note
+                // Bottom share + note
+                Button(
+                    onClick = {
+                        val monthLabel = ARABIC_MONTHS.getOrElse(selectedMonth - 1) { "الشهر $selectedMonth" }
+                        ShareCardGenerator.shareImsakiahCard(
+                            context = context,
+                            cityName = cityName,
+                            monthTitle = monthLabel,
+                            year = selectedYear,
+                            daysList = daysList
+                        )
+                    },
+                    enabled = daysList.isNotEmpty(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("share_imsakiah_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = "مشاركة الإمساكية كصورة",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "مشاركة الإمساكية كصورة 📸",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = Color(0x22000000),

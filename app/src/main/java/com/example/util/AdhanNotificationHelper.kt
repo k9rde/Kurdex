@@ -27,11 +27,16 @@ object AdhanNotificationHelper {
     const val CHANNEL_ID_REMINDER = "pre_prayer_reminder_channel"
     const val CHANNEL_ID_FOLLOWUP = "post_prayer_followup_channel"
     const val CHANNEL_ID_ONGOING = "ongoing_countdown_channel"
+    const val CHANNEL_ID_SPECIAL = "special_reminders_channel"
     const val NOTIFICATION_ID_TEST = 777
     const val NOTIFICATION_ID_ONGOING = 888
+    const val NOTIFICATION_ID_SUHOOR = 910
+    const val NOTIFICATION_ID_FRIDAY_KAHF = 920
     const val ACTION_PRAYER_ALARM = "com.example.ACTION_PRAYER_ALARM"
     const val ACTION_PRE_PRAYER_ALARM = "com.example.ACTION_PRE_PRAYER_ALARM"
     const val ACTION_POST_PRAYER_FOLLOWUP_ALARM = "com.example.ACTION_POST_PRAYER_FOLLOWUP_ALARM"
+    const val ACTION_SUHOOR_ALARM = "com.example.ACTION_SUHOOR_ALARM"
+    const val ACTION_FRIDAY_KAHF_ALARM = "com.example.ACTION_FRIDAY_KAHF_ALARM"
     const val ACTION_PRAYED_YES = "com.example.ACTION_PRAYED_YES"
     const val ACTION_PRAYED_SOON = "com.example.ACTION_PRAYED_SOON"
     const val ACTION_DISMISS_ONGOING = "com.example.ACTION_DISMISS_ONGOING"
@@ -96,6 +101,17 @@ object AdhanNotificationHelper {
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             }
             notificationManager.createNotificationChannel(ongoingChannel)
+
+            val specialChannel = NotificationChannel(
+                CHANNEL_ID_SPECIAL,
+                "تذكيرات السحور ويوم الجمعة",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "تنبيه السحور والإمساك قبل الفجر وتذكير سورة الكهف والصلاة على النبي ﷺ يوم الجمعة"
+                enableVibration(true)
+                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+            }
+            notificationManager.createNotificationChannel(specialChannel)
         }
     }
 
@@ -194,17 +210,21 @@ object AdhanNotificationHelper {
         context: Context,
         prayerNameAr: String,
         cityName: String,
-        notificationId: Int
+        notificationId: Int,
+        prayerTypeStr: String = ""
     ) {
         createNotificationChannel(context)
 
         val prefs = PreferencesManager(context)
         if (!prefs.isAdhanNotificationEnabled) return
 
-        val voice = AdhanVoice.getById(prefs.selectedAdhanVoiceId)
-        val shouldPlayAudio = shouldPlayAdhanAudio(context)
+        val overrideVoiceId = if (prayerTypeStr.isNotBlank()) prefs.getPrayerVoiceOverride(prayerTypeStr) else ""
+        val isPrayerMuted = overrideVoiceId == "silent"
+        val resolvedVoiceId = if (overrideVoiceId.isNotBlank() && !isPrayerMuted) overrideVoiceId else prefs.selectedAdhanVoiceId
+        val voice = AdhanVoice.getById(resolvedVoiceId)
+        val shouldPlayAudio = !isPrayerMuted && shouldPlayAdhanAudio(context)
 
-        // Play the imam voice "الله أكبر الله أكبر" only in Normal mode
+        // Play the imam voice "الله أكبر الله أكبر" only in Normal mode and when prayer isn't muted
         if (shouldPlayAudio) {
             playVoice(context, voice)
         } else {
@@ -246,7 +266,11 @@ object AdhanNotificationHelper {
             if (prayerNameAr.isNotEmpty()) {
                 append("حان موعد أذان $prayerNameAr في $cityName\n")
             }
-            append("صوت المؤذن: ${voice.nameAr}")
+            if (isPrayerMuted) {
+                append("وضع التنبيه لهذه الصلاة: صامت")
+            } else {
+                append("صوت المؤذن: ${voice.nameAr}")
+            }
         }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -358,7 +382,120 @@ object AdhanNotificationHelper {
                 } else if (!prefs.isPostPrayerFollowupEnabled || !prayerEnabled) {
                     alarmManager.cancel(followupPendingIntent)
                 }
+
+                // 4. Schedule Suhoor / Imsak reminder before Fajr
+                if (item.type == PrayerType.FAJR) {
+                    val suhoorIntent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+                        action = ACTION_SUHOOR_ALARM
+                        putExtra(EXTRA_CITY_NAME, cityName)
+                    }
+                    val suhoorPendingIntent = PendingIntent.getBroadcast(
+                        context,
+                        NOTIFICATION_ID_SUHOOR,
+                        suhoorIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    val suhoorTime = item.timestampMillis - prefs.suhoorMinutesBeforeFajr * 60_000L
+                    if (prefs.isSuhoorAlertEnabled && suhoorTime > now + 1000) {
+                        scheduleExactSafe(alarmManager, suhoorTime, suhoorPendingIntent)
+                    } else if (!prefs.isSuhoorAlertEnabled) {
+                        alarmManager.cancel(suhoorPendingIntent)
+                    }
+                }
             }
+        }
+
+        // 5. Schedule weekly Friday Surah Al-Kahf & Salawat reminder
+        scheduleFridayKahfReminder(context)
+    }
+
+    fun scheduleFridayKahfReminder(context: Context) {
+        val prefs = PreferencesManager(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = ACTION_FRIDAY_KAHF_ALARM
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            NOTIFICATION_ID_FRIDAY_KAHF,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (!prefs.isFridayKahfReminderEnabled) {
+            alarmManager.cancel(pendingIntent)
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, 9)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        var daysUntilFriday = (Calendar.FRIDAY - cal.get(Calendar.DAY_OF_WEEK) + 7) % 7
+        if (daysUntilFriday == 0 && cal.timeInMillis <= now + 60_000L) {
+            daysUntilFriday = 7
+        }
+        cal.add(Calendar.DAY_OF_YEAR, daysUntilFriday)
+        scheduleExactSafe(alarmManager, cal.timeInMillis, pendingIntent)
+    }
+
+    fun showSuhoorNotification(context: Context, cityName: String) {
+        createNotificationChannel(context)
+        val prefs = PreferencesManager(context)
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_SUHOOR,
+            contentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val mins = prefs.suhoorMinutesBeforeFajr
+        val locationSuffix = if (cityName.isNotBlank()) " في $cityName" else ""
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID_SPECIAL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("وقت السحور والإمساك 🌙")
+            .setContentText("متبقٍ $mins دقيقة على أذان الفجر$locationSuffix — تسحروا فإن في السحور بركة.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_SUHOOR, builder.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun showFridayKahfReminder(context: Context) {
+        createNotificationChannel(context)
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID_FRIDAY_KAHF,
+            contentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID_SPECIAL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("جمعة مباركة ✨ سورة الكهف")
+            .setContentText("لا تنسَ قراءة سورة الكهف والإكثار من الصلاة على النبي ﷺ اليوم.")
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("جمعة مباركة! من قرأ سورة الكهف يوم الجمعة أضاء له من النور ما بين الجمعتين، وأكثر من الصلاة على النبي ﷺ.")
+            )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_FRIDAY_KAHF, builder.build())
+        } catch (_: SecurityException) {
         }
     }
 

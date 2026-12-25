@@ -155,7 +155,28 @@ data class AppUiState(
     // Extra Notification Modes
     val isPrePrayerReminderEnabled: Boolean = true,
     val isPostPrayerFollowupEnabled: Boolean = true,
-    val isOngoingCountdownEnabled: Boolean = false
+    val isOngoingCountdownEnabled: Boolean = false,
+    val prayerVoiceOverrides: Map<String, String> = emptyMap(),
+    val isSuhoorAlertEnabled: Boolean = false,
+    val suhoorMinutesBeforeFajr: Int = 45,
+    val isFridayKahfReminderEnabled: Boolean = true,
+
+    // Ramadan Mode & Countdown
+    val ramadanModePreference: String = "auto",
+    val isRamadanActive: Boolean = false,
+    val ramadanCountdownLabel: String = "",
+    val ramadanCountdownValue: String = "",
+    val ramadanNextEventTime: String = "",
+
+    // Quran Page & Ayah Bookmark
+    val lastReadPage: Int = 1,
+    val lastReadAyah: Int = 1,
+
+    // Prayer Stats & Qada Tracker
+    val showPrayerStatsDialog: Boolean = false,
+    val weeklyPrayerStats: List<Pair<String, Int>> = emptyList(),
+    val monthlyPrayerStats: List<Pair<String, Int>> = emptyList(),
+    val qadaCounts: Map<String, Int> = emptyMap()
 )
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -261,6 +282,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 isPrePrayerReminderEnabled = prefs.isPrePrayerReminderEnabled,
                 isPostPrayerFollowupEnabled = prefs.isPostPrayerFollowupEnabled,
                 isOngoingCountdownEnabled = prefs.isOngoingCountdownEnabled,
+                prayerVoiceOverrides = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA").associateWith {
+                    prefs.getPrayerVoiceOverride(it)
+                },
+                isSuhoorAlertEnabled = prefs.isSuhoorAlertEnabled,
+                suhoorMinutesBeforeFajr = prefs.suhoorMinutesBeforeFajr,
+                isFridayKahfReminderEnabled = prefs.isFridayKahfReminderEnabled,
+                ramadanModePreference = prefs.ramadanModePreference,
+                lastReadPage = prefs.lastReadPage,
+                lastReadAyah = prefs.lastReadAyah,
+                weeklyPrayerStats = prefs.getPrayerHistoryForLastDays(7),
+                monthlyPrayerStats = prefs.getPrayerHistoryForLastDays(30),
+                qadaCounts = prefs.getAllQadaCounts(),
                 isExactGpsLocation = (savedCity.id == "custom_gps"),
                 updateInfo = AppUpdateInfo(
                     currentVersionCode = installedCode,
@@ -777,19 +810,63 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } else ""
         } else ""
 
+        val isRamadan = when (state.ramadanModePreference) {
+            "on" -> true
+            "off" -> false
+            else -> times.hijriFormatted.contains("رمضان")
+        }
+        var ramadanLabel = ""
+        var ramadanCountdown = ""
+        var ramadanNextTime = ""
+        if (isRamadan) {
+            val fajrItem = times.items.find { it.type == PrayerType.FAJR }
+            val maghribItem = times.items.find { it.type == PrayerType.MAGHRIB }
+            if (fajrItem != null && maghribItem != null) {
+                val imsakMs = fajrItem.timestampMillis - 10 * 60_000L
+                val totalImsakMin = (fajrItem.hour * 60 + fajrItem.minute - 10 + 1440) % 1440
+                val imsakFormatted = PrayerCalculator.format12FromHourMinute(
+                    totalImsakMin / 60,
+                    totalImsakMin % 60
+                )
+                val (targetLabel, targetMs, formattedTime) = when {
+                    now < imsakMs -> {
+                        Triple("المتبقي على الإمساك", imsakMs, imsakFormatted)
+                    }
+                    now < maghribItem.timestampMillis -> {
+                        Triple("المتبقي على الإفطار (المغرب)", maghribItem.timestampMillis, maghribItem.timeFormatted)
+                    }
+                    else -> {
+                        val tomorrowImsakMs = imsakMs + 86_400_000L
+                        Triple("المتبقي على إمساك الغد", tomorrowImsakMs, imsakFormatted)
+                    }
+                }
+                val diffSec = ((targetMs - now).coerceAtLeast(0L)) / 1000L
+                val rh = diffSec / 3600L
+                val rm = (diffSec % 3600L) / 60L
+                val rs = diffSec % 60L
+                ramadanLabel = targetLabel
+                ramadanCountdown = String.format(Locale.getDefault(), "%02d:%02d:%02d", rh, rm, rs)
+                ramadanNextTime = formattedTime
+            }
+        }
+
         _uiState.update {
             it.copy(
                 prayerTimes = times,
                 isOnlineSynced = isOnline,
-                iqamaRemainingText = iqamaText
+                iqamaRemainingText = iqamaText,
+                isRamadanActive = isRamadan,
+                ramadanCountdownLabel = ramadanLabel,
+                ramadanCountdownValue = ramadanCountdown,
+                ramadanNextEventTime = ramadanNextTime
             )
         }
 
         val cName = if (state.selectedCity.nameAr.isNotEmpty()) state.selectedCity.nameAr else state.selectedCity.name
 
         // Schedule alarms cleanly only when city/date/method/preferences change
-        if (state.dayOffset == 0 && (state.isAdhanNotificationEnabled || state.isPostPrayerFollowupEnabled)) {
-            val scheduleKey = "${state.selectedCity.id}_${times.dateFormatted}_${times.fajr}_${times.dhuhr}_${times.asr}_${times.maghrib}_${times.isha}_${state.isAdhanNotificationEnabled}_${state.isPrePrayerReminderEnabled}_${state.isPostPrayerFollowupEnabled}"
+        if (state.dayOffset == 0 && (state.isAdhanNotificationEnabled || state.isPostPrayerFollowupEnabled || state.isSuhoorAlertEnabled || state.isFridayKahfReminderEnabled)) {
+            val scheduleKey = "${state.selectedCity.id}_${times.dateFormatted}_${times.fajr}_${times.dhuhr}_${times.asr}_${times.maghrib}_${times.isha}_${state.isAdhanNotificationEnabled}_${state.isPrePrayerReminderEnabled}_${state.isPostPrayerFollowupEnabled}_${state.isSuhoorAlertEnabled}_${state.suhoorMinutesBeforeFajr}_${state.isFridayKahfReminderEnabled}"
             if (scheduleKey != lastAlarmScheduleKey) {
                 lastAlarmScheduleKey = scheduleKey
                 AdhanNotificationHelper.scheduleAllPrayers(getApplication(), times, cName)
@@ -1694,13 +1771,81 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update {
             it.copy(
                 completedPrayersToday = updated,
-                prayerStreakDays = streak
+                prayerStreakDays = streak,
+                weeklyPrayerStats = prefs.getPrayerHistoryForLastDays(7),
+                monthlyPrayerStats = prefs.getPrayerHistoryForLastDays(30)
             )
         }
         if (_uiState.value.isVibrationEnabled) {
             if (updated.size >= 5) feedbackHelper.performTargetHaptic() else feedbackHelper.performClickHaptic()
         }
         PrayerWidgetProvider.updateAllWidgets(getApplication())
+    }
+
+    // --- Prayer Statistics & Qada Tracker ---
+    fun openPrayerStats(open: Boolean) {
+        if (open) {
+            _uiState.update {
+                it.copy(
+                    showPrayerStatsDialog = true,
+                    weeklyPrayerStats = prefs.getPrayerHistoryForLastDays(7),
+                    monthlyPrayerStats = prefs.getPrayerHistoryForLastDays(30),
+                    qadaCounts = prefs.getAllQadaCounts(),
+                    prayerStreakDays = prefs.calculatePrayerStreakDays()
+                )
+            }
+        } else {
+            _uiState.update { it.copy(showPrayerStatsDialog = false) }
+        }
+    }
+
+    fun adjustQadaCount(prayerType: PrayerType, delta: Int) {
+        val current = prefs.getQadaCount(prayerType.name)
+        val next = (current + delta).coerceAtLeast(0)
+        prefs.setQadaCount(prayerType.name, next)
+        _uiState.update { it.copy(qadaCounts = prefs.getAllQadaCounts()) }
+        if (_uiState.value.isVibrationEnabled) feedbackHelper.performClickHaptic()
+    }
+
+    // --- Per-Prayer Voice Override, Suhoor Alert, Friday Kahf Reminder & Ramadan Mode ---
+    fun setPrayerVoiceOverride(prayerType: PrayerType, voiceId: String) {
+        prefs.setPrayerVoiceOverride(prayerType.name, voiceId)
+        val updated = _uiState.value.prayerVoiceOverrides.toMutableMap().apply {
+            put(prayerType.name, voiceId)
+        }
+        lastAlarmScheduleKey = ""
+        _uiState.update { it.copy(prayerVoiceOverrides = updated) }
+        recalculatePrayerTimes()
+    }
+
+    fun toggleSuhoorAlert() {
+        val next = !_uiState.value.isSuhoorAlertEnabled
+        prefs.isSuhoorAlertEnabled = next
+        lastAlarmScheduleKey = ""
+        _uiState.update { it.copy(isSuhoorAlertEnabled = next) }
+        recalculatePrayerTimes()
+    }
+
+    fun setSuhoorMinutesBeforeFajr(minutes: Int) {
+        val clamped = minutes.coerceIn(15, 120)
+        prefs.suhoorMinutesBeforeFajr = clamped
+        lastAlarmScheduleKey = ""
+        _uiState.update { it.copy(suhoorMinutesBeforeFajr = clamped) }
+        recalculatePrayerTimes()
+    }
+
+    fun toggleFridayKahfReminder() {
+        val next = !_uiState.value.isFridayKahfReminderEnabled
+        prefs.isFridayKahfReminderEnabled = next
+        lastAlarmScheduleKey = ""
+        _uiState.update { it.copy(isFridayKahfReminderEnabled = next) }
+        AdhanNotificationHelper.scheduleFridayKahfReminder(getApplication())
+    }
+
+    fun setRamadanModePreference(pref: String) {
+        prefs.ramadanModePreference = pref
+        _uiState.update { it.copy(ramadanModePreference = pref) }
+        recalculatePrayerTimes()
     }
 
     // --- Quran & Daily Wird Reader ---
@@ -1711,6 +1856,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun selectSurahBookmark(surahId: String) {
         prefs.lastReadSurahId = surahId
         _uiState.update { it.copy(lastReadSurahId = surahId) }
+        if (_uiState.value.isVibrationEnabled) feedbackHelper.performClickHaptic()
+    }
+
+    fun saveQuranPageAndAyah(page: Int, ayah: Int) {
+        val safePage = page.coerceIn(1, 604)
+        val safeAyah = ayah.coerceIn(1, 286)
+        prefs.lastReadPage = safePage
+        prefs.lastReadAyah = safeAyah
+        _uiState.update { it.copy(lastReadPage = safePage, lastReadAyah = safeAyah) }
         if (_uiState.value.isVibrationEnabled) feedbackHelper.performClickHaptic()
     }
 

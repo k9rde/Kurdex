@@ -66,7 +66,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     context = context,
                     prayerNameAr = prayerName,
                     cityName = cityName,
-                    notificationId = notificationId
+                    notificationId = notificationId,
+                    prayerTypeStr = prayerTypeStr
                 )
                 PrayerTimeNotificationService.syncServiceState(context)
                 PrayerWidgetProvider.updateAllWidgets(context)
@@ -174,6 +175,22 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 PreferencesManager(context).isOngoingCountdownEnabled = false
                 AdhanNotificationHelper.cancelOngoingCountdownNotification(context)
                 PrayerTimeNotificationService.stopMonitoring(context)
+            }
+
+            AdhanNotificationHelper.ACTION_SUHOOR_ALARM -> {
+                val prefs = PreferencesManager(context)
+                if (prefs.isSuhoorAlertEnabled) {
+                    val cityName = intent.getStringExtra(AdhanNotificationHelper.EXTRA_CITY_NAME) ?: ""
+                    AdhanNotificationHelper.showSuhoorNotification(context, cityName)
+                }
+            }
+
+            AdhanNotificationHelper.ACTION_FRIDAY_KAHF_ALARM -> {
+                val prefs = PreferencesManager(context)
+                if (prefs.isFridayKahfReminderEnabled) {
+                    AdhanNotificationHelper.showFridayKahfReminder(context)
+                }
+                AdhanNotificationHelper.scheduleFridayKahfReminder(context)
             }
         }
     }

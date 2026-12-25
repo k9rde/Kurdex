@@ -58,6 +58,14 @@ class PreferencesManager(context: Context) {
         private const val KEY_LAST_SYNCED_LAT = "work_last_synced_lat"
         private const val KEY_LAST_SYNCED_LNG = "work_last_synced_lng"
         private const val KEY_LAST_SYNCED_DATE_KEY = "work_last_synced_date_key"
+        private const val KEY_PRAYER_VOICE_PREFIX = "prayer_voice_override_"
+        private const val KEY_SUHOOR_ALERT_ENABLED = "suhoor_alert_enabled"
+        private const val KEY_SUHOOR_MINUTES_BEFORE = "suhoor_minutes_before_fajr"
+        private const val KEY_FRIDAY_KAHF_ENABLED = "friday_kahf_reminder_enabled"
+        private const val KEY_RAMADAN_MODE_PREF = "ramadan_mode_preference"
+        private const val KEY_LAST_READ_PAGE = "last_read_quran_page"
+        private const val KEY_LAST_READ_AYAH = "last_read_quran_ayah"
+        private const val KEY_QADA_COUNT_PREFIX = "qada_prayer_count_"
     }
 
     var customUpdateUrl: String
@@ -83,6 +91,72 @@ class PreferencesManager(context: Context) {
     var lastReadSurahId: String
         get() = prefs.getString(KEY_LAST_READ_SURAH_ID, "fatiha") ?: "fatiha"
         set(value) = prefs.edit().putString(KEY_LAST_READ_SURAH_ID, value).apply()
+
+    var lastReadPage: Int
+        get() = prefs.getInt(KEY_LAST_READ_PAGE, 1).coerceIn(1, 604)
+        set(value) = prefs.edit().putInt(KEY_LAST_READ_PAGE, value.coerceIn(1, 604)).apply()
+
+    var lastReadAyah: Int
+        get() = prefs.getInt(KEY_LAST_READ_AYAH, 1).coerceIn(1, 286)
+        set(value) = prefs.edit().putInt(KEY_LAST_READ_AYAH, value.coerceIn(1, 286)).apply()
+
+    var isSuhoorAlertEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SUHOOR_ALERT_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SUHOOR_ALERT_ENABLED, value).apply()
+
+    var suhoorMinutesBeforeFajr: Int
+        get() = prefs.getInt(KEY_SUHOOR_MINUTES_BEFORE, 45).coerceIn(15, 120)
+        set(value) = prefs.edit().putInt(KEY_SUHOOR_MINUTES_BEFORE, value.coerceIn(15, 120)).apply()
+
+    var isFridayKahfReminderEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FRIDAY_KAHF_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_FRIDAY_KAHF_ENABLED, value).apply()
+
+    /**
+     * "auto" = active during Hijri month Ramadan (9), "on" = always show countdown, "off" = hidden.
+     */
+    var ramadanModePreference: String
+        get() = prefs.getString(KEY_RAMADAN_MODE_PREF, "auto") ?: "auto"
+        set(value) = prefs.edit().putString(KEY_RAMADAN_MODE_PREF, value).apply()
+
+    fun getPrayerVoiceOverride(prayerName: String): String {
+        return prefs.getString(KEY_PRAYER_VOICE_PREFIX + prayerName.uppercase(), "") ?: ""
+    }
+
+    fun setPrayerVoiceOverride(prayerName: String, voiceId: String) {
+        prefs.edit().putString(KEY_PRAYER_VOICE_PREFIX + prayerName.uppercase(), voiceId).apply()
+    }
+
+    fun getQadaCount(prayerName: String): Int {
+        return prefs.getInt(KEY_QADA_COUNT_PREFIX + prayerName.uppercase(), 0).coerceAtLeast(0)
+    }
+
+    fun setQadaCount(prayerName: String, count: Int) {
+        prefs.edit().putInt(KEY_QADA_COUNT_PREFIX + prayerName.uppercase(), count.coerceAtLeast(0)).apply()
+    }
+
+    fun getAllQadaCounts(): Map<String, Int> {
+        return listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA").associateWith { getQadaCount(it) }
+    }
+
+    fun getPrayerHistoryForLastDays(days: Int): List<Pair<String, Int>> {
+        val cal = java.util.Calendar.getInstance()
+        val shortDayNames = listOf("ح", "ن", "ث", "ر", "خ", "ج", "س")
+        val result = mutableListOf<Pair<String, Int>>()
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -(days - 1))
+        for (i in 0 until days) {
+            val key = "${cal.get(java.util.Calendar.YEAR)}_${cal.get(java.util.Calendar.MONTH) + 1}_${cal.get(java.util.Calendar.DAY_OF_MONTH)}"
+            val count = getCompletedPrayersForDate(key).size.coerceIn(0, 5)
+            val label = if (days <= 7) {
+                shortDayNames.getOrElse(cal.get(java.util.Calendar.DAY_OF_WEEK) - 1) { "" }
+            } else {
+                cal.get(java.util.Calendar.DAY_OF_MONTH).toString()
+            }
+            result.add(label to count)
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        return result
+    }
 
     var quranFontSizeSp: Float
         get() = prefs.getFloat(KEY_QURAN_FONT_SIZE_SP, 21f)

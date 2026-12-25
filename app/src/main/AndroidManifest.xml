@@ -44,6 +44,8 @@
                 <action android:name="com.example.ACTION_PRAYER_ALARM" />
                 <action android:name="com.example.ACTION_PRE_PRAYER_ALARM" />
                 <action android:name="com.example.ACTION_POST_PRAYER_FOLLOWUP_ALARM" />
+                <action android:name="com.example.ACTION_SUHOOR_ALARM" />
+                <action android:name="com.example.ACTION_FRIDAY_KAHF_ALARM" />
                 <action android:name="com.example.ACTION_PRAYED_YES" />
                 <action android:name="com.example.ACTION_PRAYED_SOON" />
                 <action android:name="com.example.ACTION_DISMISS_ONGOING" />

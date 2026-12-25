@@ -48,6 +48,7 @@ import com.example.model.PrayerType
 import com.example.ui.components.CityPickerDialog
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.MonthlyImsakiahDialog
+import com.example.ui.components.PrayerStatsDialog
 import com.example.ui.components.QuranWirdDialog
 import com.example.ui.theme.*
 import com.example.util.ShareCardGenerator
@@ -509,6 +510,84 @@ fun PrayerScreen(
                 }
             }
 
+            // Ramadan Mode Countdown Card (auto during Ramadan or toggled on in Settings)
+            if (uiState.isRamadanActive && uiState.ramadanCountdownValue.isNotEmpty()) {
+                item {
+                    LiquidGlassCard(
+                        cornerRadius = 22.dp,
+                        containerBrush = Brush.horizontalGradient(
+                            listOf(Color(0x883F2D06), Color(0x88103828))
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                            .testTag("ramadan_countdown_card")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = GoldAccent.copy(alpha = 0.25f),
+                                    modifier = Modifier.size(42.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.NightlightRound,
+                                        contentDescription = null,
+                                        tint = GoldLight,
+                                        modifier = Modifier.padding(9.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "وضع رمضان المبارك 🌙",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = GoldLight,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "${uiState.ramadanCountdownLabel} (${uiState.ramadanNextEventTime})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = uiState.ramadanCountdownValue,
+                                    style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = GoldLight
+                                )
+                                TextButton(
+                                    onClick = { viewModel.openMonthlyImsakiah(true) },
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                ) {
+                                    Text(
+                                        text = "الإمساكية ←",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldLight
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Quick Actions Row: Quran Wird, Interactive Adhkar, Nearest Mosques
             item {
                 Row(
@@ -604,20 +683,28 @@ fun PrayerScreen(
                             }
 
                             Surface(
+                                onClick = { viewModel.openPrayerStats(true) },
                                 shape = RoundedCornerShape(14.dp),
                                 color = if (uiState.prayerStreakDays > 0) GoldAccent.copy(alpha = 0.25f) else Color(0x22FFFFFF),
                                 border = BorderStroke(
                                     1.dp,
                                     if (uiState.prayerStreakDays > 0) GoldAccent else Color(0x33FFFFFF)
-                                )
+                                ),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("open_prayer_stats_button")
                             ) {
-                                Text(
-                                    text = "🔥 سلسلة الالتزام: ${uiState.prayerStreakDays} يوم",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = GoldLight,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "🔥 ${uiState.prayerStreakDays} يوم • الإحصائيات",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = GoldLight
+                                    )
+                                }
                             }
                         }
 
@@ -844,7 +931,8 @@ fun PrayerScreen(
             // Prayer Time Items in Liquid Glass Rows
             val prayerItemList = times?.items ?: emptyList()
             items(prayerItemList, key = { it.type.name }) { item ->
-                LiquidGlassPrayerTimeRow(item = item)
+                val offsetMin = uiState.prayerOffsets[item.type.name.lowercase()] ?: 0
+                LiquidGlassPrayerTimeRow(item = item, offsetMinutes = offsetMin)
             }
 
             // دعاء اليوم المختار - بطاقة زجاجية متزامنة يومياً
@@ -1040,14 +1128,29 @@ fun PrayerScreen(
         if (uiState.showQuranWirdDialog) {
             QuranWirdDialog(
                 lastReadSurahId = uiState.lastReadSurahId,
+                lastReadPage = uiState.lastReadPage,
+                lastReadAyah = uiState.lastReadAyah,
                 fontSizeSp = uiState.quranFontSizeSp,
                 isTodayWirdCompleted = uiState.isTodayWirdCompleted,
                 totalWirdsCount = uiState.totalWirdsCount,
                 cityAndDateLabel = "$cityNameDisplay • ${times?.hijriFormatted ?: ""}",
                 onSelectSurahBookmark = { viewModel.selectSurahBookmark(it) },
+                onSavePageAndAyah = { p, a -> viewModel.saveQuranPageAndAyah(p, a) },
                 onAdjustFontSize = { viewModel.adjustQuranFontSize(it) },
                 onToggleWirdCompleted = { viewModel.toggleTodayWirdCompleted() },
                 onDismiss = { viewModel.openQuranWird(false) }
+            )
+        }
+
+        // Prayer Statistics, Weekly/Monthly Chart & Qada Tracker Dialog
+        if (uiState.showPrayerStatsDialog) {
+            PrayerStatsDialog(
+                streakDays = uiState.prayerStreakDays,
+                weeklyStats = uiState.weeklyPrayerStats,
+                monthlyStats = uiState.monthlyPrayerStats,
+                qadaCounts = uiState.qadaCounts,
+                onAdjustQada = { type, delta -> viewModel.adjustQadaCount(type, delta) },
+                onDismiss = { viewModel.openPrayerStats(false) }
             )
         }
     }
@@ -1098,7 +1201,7 @@ private fun QuickFeaturePill(
 }
 
 @Composable
-fun LiquidGlassPrayerTimeRow(item: PrayerItem) {
+fun LiquidGlassPrayerTimeRow(item: PrayerItem, offsetMinutes: Int = 0) {
     val isCurrent = item.isCurrent
     val isNext = item.isNext
 
@@ -1216,13 +1319,33 @@ fun LiquidGlassPrayerTimeRow(item: PrayerItem) {
                 }
             }
 
-            // Right: Prayer Time
-            Text(
-                text = item.timeFormatted,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                fontWeight = FontWeight.Bold,
-                color = if (isNext) GoldLight else Color.White
-            )
+            // Right: Prayer Time + optional manual minute offset pill
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = item.timeFormatted,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = if (isNext) GoldLight else Color.White
+                )
+                if (offsetMinutes != 0) {
+                    val label = if (offsetMinutes > 0) "+$offsetMinutes د" else "$offsetMinutes د"
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = GoldAccent.copy(alpha = 0.24f),
+                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f)),
+                        modifier = Modifier.testTag("offset_badge_${item.type.name}")
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = GoldLight,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
